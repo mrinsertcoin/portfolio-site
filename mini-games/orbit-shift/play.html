@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit Shift</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#ffefcf;background:#100d12;font:14px Arial;user-select:none;-webkit-user-select:none}
+main{background:radial-gradient(ellipse at center,#442012,#170e12 60%,#0d0b10);position:relative}
+canvas{display:block;width:100%;height:auto;aspect-ratio:2.05;touch-action:none;cursor:pointer}
+header,footer{display:flex;align-items:center;justify-content:space-between}
+header{position:absolute;inset:18px 22px auto;pointer-events:none;font:bold 14px monospace;letter-spacing:1px}
+#lives{color:#ff7352;font-size:18px;letter-spacing:4px}#best{color:#e3c9b9}
+footer{padding:10px 14px;gap:10px;background:#1a1417}
+button{color:inherit;background:#302427;padding:0 14px;border:1px solid #513a33;border-radius:7px;min-height:44px;font:bold 14px Arial;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:#ff7745}button:disabled{opacity:.5;cursor:default}
+#action{flex:1;background:#ff6939;color:#190f12;border:0}#action:active{background:#ffcb88}
+@media(max-width:640px){canvas{aspect-ratio:1/1.12}header{font-size:11px;inset:12px 12px auto}#lives{font-size:14px}footer{gap:6px;padding:8px}button{padding:0 10px;font-size:13px;min-height:48px}}
+</style></head>
+<body><main><canvas aria-label="Orbit Shift. Tap or use Space to switch between the two orbits."></canvas>
+<header><div id="score">SCORE 0</div><div id="lives"></div><div id="best"></div></header></main>
+<footer><button id="pause" disabled>Pause</button><button id="action">Start run</button><button id="sound">Mute</button></footer>
+<script src="orbit.js"></script></body></html>

@@ -1,0 +1,6 @@
+exclude:
+  - assets/cv
+  - docs
+  - README.md
+  - projects/csv-anonymizer.html
+  - assets/img/project-csv-anonymizer.svg

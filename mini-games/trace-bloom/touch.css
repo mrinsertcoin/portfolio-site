@@ -1,0 +1,20 @@
+#touchbar{display:none}
+#game{height:auto;aspect-ratio:16/9}
+@media(max-width:640px),(pointer:coarse){
+ #game{aspect-ratio:1;border-radius:12px}
+ .game-card .controls{display:none}
+ #touchbar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px;background:#070e1c;color:#e8fbff;font:13px system-ui;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+ #touchbar button{height:44px;background:#111f32;border:1px solid #293d51;border-radius:10px;color:inherit;font:inherit;touch-action:manipulation}
+ #touchbar button:disabled{opacity:.55}
+ #touchbar button:active{background:#263d51}
+ #touchbar .padrow{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 3%}
+ #touchbar .padrow p{font-size:12px;margin:0;text-align:center;max-width:125px;color:#afcbd8}
+ #touchbar #stick,#touchbar #trace{position:relative;flex:0 0 86px;height:86px;border:1px solid #296579;border-radius:50%;touch-action:none;background:#0b2132;color:#65faff;display:grid;place-items:center}
+ #stick:before{content:'+';font:50px monospace;opacity:.2}
+ #stick i{position:absolute;width:37px;height:37px;border-radius:50%;background:#57eff3;box-shadow:0 0 16px #36e8ff48}
+ #touchbar #trace{background:#361632;color:#ff9ddf;border-color:#a63886;font:bold 14px system-ui}
+ #touchbar #trace.held{background:#ff62cf;color:#201026}
+}
+@media(pointer:coarse) and (min-width:641px){
+ #game{aspect-ratio:16/9}
+}

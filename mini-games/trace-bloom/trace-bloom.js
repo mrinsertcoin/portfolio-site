@@ -4,13 +4,37 @@
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
 
-  const W = canvas.width;
+  const narrow = matchMedia("(max-width:640px)");
+  const mobile = matchMedia("(max-width:640px), (pointer:coarse)");
+  let W = canvas.width = narrow.matches ? 540 : 960;
   const H = canvas.height;
   const TAU = Math.PI * 2;
 
   const keys = new Set();
   const mouse = { x: W / 2, y: H / 2, down: false };
-  let muted = false;
+  let muted = false, audio;
+  const stick = {x:0,y:0,trace:false};
+  const bar = document.createElement('div');
+  bar.id = 'touchbar';
+  bar.innerHTML = `<div class="padrow"><div id="stick" aria-label="Move"><i></i></div>
+    <p>Use the stick<br>Hold Trace near cyan rings</p><button id="trace">TRACE</button></div>
+    <button id="pauseGame">Pause</button><button id="restart">Start</button><button id="sound">Mute</button>`;
+  canvas.after(bar);
+  const control = id => bar.querySelector('#'+id);
+  function fit(){
+    if (window.frameElement) window.frameElement.style.height = Math.ceil(canvas.offsetHeight+bar.offsetHeight)+'px';
+  }
+  const sizeObserver=new ResizeObserver(fit);
+  sizeObserver.observe(canvas);sizeObserver.observe(bar);
+  function enableAudio(){
+    if(muted)return;
+    try{
+      audio ??= new (window.AudioContext || window.webkitAudioContext)();
+      if(audio.state==="suspended")audio.resume().catch(()=>{});
+    }catch{}
+  }
+  function bestScore(){try{return Number(localStorage.getItem('traceBloomBest'))||0}catch{return 0}}
+
 
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   const rand = (min, max) => min + Math.random() * (max - min);
@@ -36,7 +60,7 @@
     dt: 0,
     score: 0,
     wave: 1,
-    best: Number(localStorage.getItem("traceBloomBest") || "0"),
+    best: bestScore(),
     message: "",
     messageTimer: 0,
     hint: "",
@@ -184,7 +208,7 @@
   function playTone(freq, duration, volume = 0.06) {
     if (muted) return;
     try {
-      const audio = new (window.AudioContext || window.webkitAudioContext)();
+      if(!audio)return;
       const osc = audio.createOscillator();
       const gain = audio.createGain();
       osc.type = "sine";
@@ -201,7 +225,7 @@
   }
 
   function isTracing() {
-    return (keys.has(" ") || mouse.down) && player.energy > 1 && state.screen === "playing" && !state.paused;
+    return (keys.has(" ") || mouse.down || stick.trace) && player.energy > 1 && state.screen === "playing" && !state.paused;
   }
 
   function update(dt) {
@@ -236,12 +260,17 @@
     if (keys.has("w") || keys.has("arrowup")) ay -= 1;
     if (keys.has("s") || keys.has("arrowdown")) ay += 1;
 
+    if (mouse.touch && mouse.down) {
+      const dx = mouse.x - player.x, dy = mouse.y - player.y;
+      if (Math.hypot(dx, dy) > 10) { ax = dx; ay = dy; }
+    }
     if (ax || ay) {
       const len = Math.hypot(ax, ay);
       ax /= len;
       ay /= len;
     }
 
+    if(stick.x || stick.y){ax=stick.x;ay=stick.y}
     player.vx = lerp(player.vx, ax * player.speed, 0.18);
     player.vy = lerp(player.vy, ay * player.speed, 0.18);
     player.x = clamp(player.x + player.vx * dt, 22, W - 22);
@@ -454,7 +483,7 @@
   function gameOver() {
     state.screen = "gameover";
     state.best = Math.max(state.best, Math.floor(state.score));
-    localStorage.setItem("traceBloomBest", String(state.best));
+    try{localStorage.setItem("traceBloomBest", String(state.best))}catch{}
     announce("SIGNAL LOST");
     playTone(90, 0.2, 0.05);
   }
@@ -477,7 +506,7 @@
     drawHud();
 
     if (state.screen === "title") drawTitle();
-    if (state.paused && state.screen === "playing") drawOverlay("PAUSED", "Press P to resume");
+    if (state.paused && state.screen === "playing") drawOverlay("PAUSED", mobile.matches?"Tap to resume":"Tap or press P to resume");
     if (state.screen === "gameover") drawGameOver();
 
     ctx.restore();
@@ -708,6 +737,19 @@
   }
 
   function drawHud() {
+    if(mobile.matches){
+      drawBar(16, 12, 144, 9, player.signal / 100, colors.red, "SIGNAL");
+      drawBar(16, 46, 144, 9, player.energy / 100, colors.cyan, "TRACE");
+      ctx.fillStyle=colors.text;ctx.font="bold 19px monospace";ctx.textAlign="right";
+      ctx.fillText("SCORE "+Math.floor(state.score),W-16,28);
+      ctx.fillText("WAVE "+state.wave,W-16,55);
+      ctx.textAlign="left";
+      if(state.messageTimer>0){
+        ctx.fillStyle=colors.cyan;ctx.textAlign="center";
+        ctx.fillText(state.message,W/2,36,W-320);ctx.textAlign="left";
+      }
+      return;
+    }
     drawBar(24, 22, 190, 12, player.signal / 100, colors.red, "SIGNAL");
     drawBar(24, 46, 190, 12, player.energy / 100, colors.cyan, "TRACE");
 
@@ -747,12 +789,13 @@
     ctx.strokeRect(x, y, w, h);
 
     ctx.fillStyle = colors.muted;
-    ctx.font = "11px ui-monospace, SFMono-Regular, Consolas, monospace";
+    ctx.font = mobile.matches ? "16px monospace" : "11px monospace";
     ctx.fillText(label, x, y + 24);
   }
 
   function drawTitle() {
-    drawOverlay("TRACE BLOOM", "Press R to start - stabilize all cyan leaks");
+    if(mobile.matches){drawOverlay("TRACE BLOOM","Tap to start");return}
+    drawOverlay("TRACE BLOOM", "Click, tap or press R to start");
     ctx.fillStyle = colors.muted;
     ctx.font = "16px ui-monospace, SFMono-Regular, Consolas, monospace";
     ctx.textAlign = "center";
@@ -762,7 +805,8 @@
   }
 
   function drawGameOver() {
-    drawOverlay("SIGNAL LOST", `Score ${Math.floor(state.score)} - Best ${Math.floor(state.best)} - Press R`);
+    if(mobile.matches){drawOverlay("SIGNAL LOST","Score "+Math.floor(state.score)+" · Tap to retry");return}
+    drawOverlay("SIGNAL LOST", `Score ${Math.floor(state.score)} - Best ${Math.floor(state.best)} - Tap or press R`);
   }
 
   function drawOverlay(title, subtitle) {
@@ -780,16 +824,73 @@
 
     ctx.fillStyle = colors.muted;
     ctx.font = "16px ui-monospace, SFMono-Regular, Consolas, monospace";
-    ctx.fillText(subtitle, W / 2, H / 2 + 28);
+    if(mobile.matches)ctx.font="23px monospace";
+    ctx.fillText(subtitle, W / 2, H / 2 + 28,460);
     ctx.textAlign = "left";
   }
 
+  const movePad=control('stick'), tracePad=control('trace');
+  const pauseButton=control('pauseGame'), restart=control('restart'), sound=control('sound');
+  let steering=null,tracing=null;
+  function steer(e){
+    if(steering!==e.pointerId)return;
+    const rect=movePad.getBoundingClientRect();
+    let x=e.clientX-rect.x-rect.width/2,y=e.clientY-rect.y-rect.height/2;
+    const len=Math.hypot(x,y);
+    stick.x=len<5?0:x/Math.max(26,len);
+    stick.y=len<5?0:y/Math.max(26,len);
+    movePad.firstElementChild.style.transform='translate('+stick.x*23+'px,'+stick.y*23+'px)';
+  }
+  function center(){
+    steering=null;stick.x=stick.y=0;movePad.firstElementChild.style.transform='';
+  }
+  function lift(){tracing=null;stick.trace=false;tracePad.classList.remove('held')}
+  function releaseTouch(){center();lift()}
+  function begin(){
+    enableAudio();
+    if(state.screen!=='playing')resetGame();
+    state.paused=false;
+  }
+  movePad.onpointerdown=e=>{
+    if(steering!==null)return;
+    begin();steering=e.pointerId;movePad.setPointerCapture(steering);steer(e)
+  };
+  movePad.onpointermove=steer;
+  tracePad.onpointerdown=e=>{
+    if(tracing!==null)return;
+    begin();tracing=e.pointerId;tracePad.setPointerCapture(tracing);
+    stick.trace=true;tracePad.classList.add('held');
+  };
+  for(const name of ['pointerup','pointercancel','lostpointercapture']){
+    movePad.addEventListener(name,e=>{if(e.pointerId===steering)center()});
+    tracePad.addEventListener(name,e=>{if(e.pointerId===tracing)lift()});
+  }
+  pauseButton.onclick=()=>{if(state.paused)begin();else pauseGame()};
+  restart.onclick=()=>{enableAudio();releaseTouch();resetGame()};
+  sound.onclick=()=>{muted=!muted;enableAudio()};
+  let prev='';
+  function labels(){
+    const next=state.screen+state.paused+muted;
+    if(next===prev)return;
+    prev=next;
+    pauseButton.disabled=state.screen!=='playing';
+    pauseButton.textContent=state.paused?'Resume':'Pause';
+    restart.textContent=state.screen==='title'?'Start':'Restart';
+    sound.textContent=muted?'Unmute':'Mute';
+  }
+  narrow.addEventListener('change',()=>{
+    const old=W;
+    W=canvas.width=narrow.matches?540:960;
+    for(const obj of [player,...leaks,...enemies,...packets,...particles,...trace,...stars])obj.x*=W/old;
+    pauseGame();fit();
+  });
   let lastTime = performance.now();
 
   function loop(now) {
     const dt = Math.min(0.033, (now - lastTime) / 1000);
     lastTime = now;
 
+    labels();
     update(dt);
     draw();
 
@@ -797,6 +898,9 @@
   }
 
   window.addEventListener("keydown", (event) => {
+    if(event.target instanceof HTMLButtonElement && (event.key===" "||event.key==="Enter"))return;
+    if(event.repeat)return;
+    enableAudio();
     const key = event.key.toLowerCase();
     keys.add(key);
 
@@ -817,6 +921,10 @@
   });
 
   canvas.addEventListener("pointerdown", (event) => {
+    enableAudio();
+    if (state.screen !== "playing") resetGame();
+    else if (state.paused) state.paused = false;
+    mouse.touch = event.pointerType !== "mouse";
     mouse.down = true;
     updateMouse(event);
     canvas.setPointerCapture(event.pointerId);
@@ -836,6 +944,20 @@
   }
 
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+
+  canvas.style.touchAction = "none";
+  canvas.addEventListener("lostpointercapture", () => { mouse.down = false; });
+  function pauseGame() {
+    releaseTouch();
+    keys.clear();
+    mouse.down = false;
+    if (state.screen === "playing") state.paused = true;
+  }
+  window.addEventListener("blur", pauseGame);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
+  new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) pauseGame();
+  }).observe(canvas);
 
   spawnStars();
   requestAnimationFrame(loop);

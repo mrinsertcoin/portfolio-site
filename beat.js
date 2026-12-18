@@ -472,7 +472,7 @@ window.addEventListener('keydown',e=>{
  else if(k==='d')$('drop').click()
 });
 
-let origin=null,rum=null;
+let origin=null,rum=null,pulse=0;
 const dna=$('dnaMix'),target=$('targetDNA'),defaults={on:false,amount:46,tail:53,grit:42,color:125};
 const settings=()=>s.rumble||defaults;
 const rumControls=[['amount','Depth',0,100,'%'],['tail','Decay',0,100,'%'],['grit','Drive',0,100,'%'],['color','Cutoff',65,250,' Hz']].map(([key,title,min,max,suffix])=>
@@ -528,36 +528,18 @@ for(const id of ['dna','rum'])$(id+'Btn').onclick=()=>{
   $(other+'Btn').setAttribute('aria-expanded',String(other===id&&opening))
  }
 };
-const bins=new Uint8Array(2048),hits=new Float32Array(7),struck=new Float64Array(7).fill(-10000);
-let kickCount=0;
-function strike(r,when,strength){
- if(!audio||strength<=0||s.vol===0)return;
- const time=performance.now()+Math.max(0,when-audio.currentTime)*1000,id=run;
- setTimeout(()=>{
-  if(id!==run)return;
-  hits[r]=strength;struck[r]=time;
-  if(r===0)kickCount++;
-  window.dispatchEvent(new CustomEvent('lfhit',{detail:{r,strength}}))
- },Math.max(0,time-performance.now()))
-}
+const bins=new Uint8Array(2048);
 window.loopSignal=()=>{
- const now=performance.now(),data={playing:!!timer,name:$('preset').value,tempo:s.tempo,kick:0,bass:0,mid:0,high:0,blend:dna.value/100,
-  hit:0,hat:0,sample:0,wave:1,count:kickCount,active:false};
- if(!audio||(!timer&&now>until))return data;
+ const data={playing:!!timer,name:$('preset').value,tempo:s.tempo,kick:0,bass:0,mid:0,high:0,blend:dna.value/100};
+ if(!audio||(!timer&&performance.now()>until))return data;
  scope.getByteFrequencyData(bins);
  const band=(lo,hi)=>{
-  const a=Math.round(lo*4096/audio.sampleRate),b=Math.min(bins.length,Math.round(hi*4096/audio.sampleRate));
+  const a=Math.round(lo*4096/audio.sampleRate),b=Math.round(hi*4096/audio.sampleRate);
   let sum=0;for(let i=a;i<b;i++)sum+=bins[i]*bins[i];
   return Math.sqrt(sum/(b-a))/255
  };
  data.bass=band(32,150);data.mid=band(200,1900);data.high=band(3200,11000);
- const env=(r,ms)=>hits[r]*Math.exp(-Math.max(0,now-struck[r])/ms);
- data.kick=env(0,155)*Math.min(1,data.bass*2.35);
- data.hit=Math.max(env(2,155),env(1,135)*.48);
- data.hat=Math.max(env(3,105),env(4,160));
- data.sample=env(6,310);
- data.wave=Math.max(0,Math.min(1,(now-struck[0])*s.tempo/60000));
- data.active=data.bass+data.high+data.mid>.018;
+ data.kick=Math.exp(-Math.max(0,performance.now()-pulse)/140)*Math.min(1,data.bass*1.6);
  return data
 };
 $('toVisual').onclick=async()=>{
@@ -594,7 +576,7 @@ function init(){
   master=audio.createGain();master.gain.value=s.vol/100;
   const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-6;limiter.knee.value=6;limiter.ratio.value=10;limiter.attack.value=.002;limiter.release.value=.105;
   filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=160*Math.pow(125,s.tone/100);filter.Q.value=.4;
-  scope=audio.createAnalyser();scope.fftSize=4096;scope.smoothingTimeConstant=.42;
+  scope=audio.createAnalyser();scope.fftSize=4096;
   buildFX(limiter);const safety=audio.createWaveShaper();
   safety.curve=Float32Array.from({length:4097},(_,i)=>{const a=i/2048-1;return Math.abs(a)<.8?a:Math.sign(a)*(.8+.16*Math.tanh((Math.abs(a)-.8)/.16))});
   limiter.connect(master).connect(safety).connect(scope).connect(audio.destination);
@@ -622,7 +604,6 @@ function audition(r,i,v){
 }
 function hit(r,v,t,i,velocity,levelScale=1,preview=false,degree=null){
  const accent=levelScale*[0,.36,.78,1][velocity]*(r===0?1:i%4===0?1:i%2?.83:.94);
- if(preview||audible(r))strike(r,t,accent*(preview?.75:s.tracks[r].level/100));
  const output=preview?filter:channels[r].bus,pitch=pitchFor(r,degree);
  if(r===0&&timer&&!preview){
   rum?.pump(t,s.tempo);
@@ -762,7 +743,6 @@ const pads=padInfo.map(([name,file,follow],i)=>{
  return item
 });
 function trigger(i,t){
- strike(6,t,1);
  const item=pads[i],{b,buffer,follow}=item;
  const src=audio.createBufferSource(),amp=audio.createGain(),id=run;
  src.buffer=buffer;src.playbackRate.value=(follow?s.tempo/142:1)*2**(((s.transpose||0)+(s.sampleTuning?.[i]||0))/12);
@@ -841,18 +821,18 @@ function tick(){
   if(on(3))chop(next,dt);
   for(const i of pending)trigger(i,next);
   pending.clear();
-
+  let kicked=false;
   s.tracks.forEach(({voice},r)=>{
    const index=holding>=0&&!roller?(holdStart+(step-holdStart+32)%(8>>holding))%16:col;
    const velocity=s.notes[bar][r][index];
    const loose=s.human&&!s.tracks[r].lock&&r!==0;
    const offset=r===0||r===5?0:((col*7+r*5)%9)*.00065;
-
+   if(!r&&velocity&&audible(0))kicked=true;
    if(velocity&&audible(r))hit(r,voice,next+offset+(loose?Math.random()*.011:0),index,velocity,loose?.86+.24*Math.random():1,false,degreeAt(r,bar,index))
   });
   setTimeout(()=>{
    if(id!==run)return;
-
+   if(kicked)pulse=performance.now();
    if(s.mode===2&&page!==bar&&!paint&&!stroke)showPage(bar);
    if(deck.dataset.mode==='notes')cursor(col);
    $('position').textContent='AB'[page]+' · '+String(col+1).padStart(2,'0');
@@ -863,7 +843,6 @@ function tick(){
  }
 }
 function stop(){
- hits.fill(0);struck.fill(-10000);kickCount=0;
  releaseRoll();endBuild();rum=null;roller=null;barsPlayed=0;clearInterval(timer);timer=null;run++;$('play').textContent='▶ Play';
  document.querySelectorAll('#grid .now').forEach(p=>p.classList.remove('now'));
  cancelAnimationFrame(raf);until=0;display();

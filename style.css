@@ -58,3 +58,7 @@ header nav{gap:clamp(8px,2.7vw,18px);font-size:clamp(11px,3.3vw,14px)}
 #grid .pad{height:38px;border-radius:3px}.bar{margin-bottom:6px;gap:6px}
 .bar button,#preset{font-size:13px;padding:0 9px}#beat #play{min-width:70px}
 .mix{gap:5%}.mix output{display:block;float:none;margin-top:5px}.logo svg{width:33px}}
+.skip{position:fixed;left:12px;top:-120px;z-index:60;padding:14px 18px;background:#191a18;color:white;border-radius:6px}
+.skip:focus{top:12px}
+#main:focus{outline:none}
+@media print{header,#studio,#motion,.arcade canvas,.hero figure,#wipe,#alternate,.actions,footer nav{display:none}body{padding:0}}

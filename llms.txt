@@ -1,0 +1,23 @@
+# Linus Floyd
+
+> Linus Floyd is a software developer based in Hannover, Germany. His portfolio covers Python tools, Godot games, interactive graphics and browser-based music software.
+
+## Portfolio
+
+- [About Linus](https://www.linusrfloyd.de/#about): Background and interests.
+- [Selected projects](https://www.linusrfloyd.de/#projects): Project descriptions and repository links.
+- [Loop Studio](https://www.linusrfloyd.de/#studio): A Web Audio techno sequencer with two patterns, six tracks, a mixer, live effects and original samples.
+- [Motion Lab](https://www.linusrfloyd.de/#motion): An exploded sequencer, nested zoom and interactive type.
+- [Game Studio](https://www.linusrfloyd.de/#games): Two browser games with keyboard and touch controls.
+- [Contact](https://www.linusrfloyd.de/#contact): Email and GitHub.
+
+## Source code
+
+- [Hexfront](https://github.com/mrinsertcoin/Hexfront): Turn-based strategy on a procedurally generated planet.
+- [Signal Leak](https://github.com/mrinsertcoin/signal-leak): Godot arcade survival game with stackable weapon upgrades.
+- [LogLens Lite](https://github.com/mrinsertcoin/Loglens-Lite): Python command-line log analysis and reporting.
+
+## Games
+
+- [Trace Bloom](https://www.linusrfloyd.de/mini-games/trace-bloom/): Trace paths through cyan nodes while avoiding red pulses.
+- [Orbit Shift](https://www.linusrfloyd.de/mini-games/orbit-shift/play.html): Switch rings to collect diamonds and avoid spikes.

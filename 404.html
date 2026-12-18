@@ -1,20 +1,22 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Page not found — Linus Floyd</title>
-  <link rel="stylesheet" href="assets/css/styles.css" />
-</head>
-<body>
-  <div class="site-bg" aria-hidden="true"></div>
-  <main class="section">
-    <div class="container content-card">
-      <p class="eyebrow">404</p>
-      <h1>Page not found.</h1>
-      <p class="hero-text">The page you are looking for does not exist or has moved.</p>
-      <div class="button-row"><a class="button primary" href="index.html">Back to homepage</a></div>
-    </div>
-  </main>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found — Linus Floyd</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/lf.svg">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/motion.css"><link rel="stylesheet" href="/games.css">
+<script>try{if(localStorage.getItem('lf-theme')==='dark')document.documentElement.classList.add('dark')}catch{}</script>
+<style>.hero{min-height:calc(100svh - var(--bar-height))}.hero h1{font-size:clamp(100px,13vw,205px)}.actions{flex-wrap:wrap}</style>
+</head><body><header><a href="/#top" class="logo" aria-label="Linus Floyd home"><svg width="51" height="34" viewBox="0 0 51 34" fill="currentColor"><path d="M9 1h9l-7 24h11l-2 8H0ZM29 1h22l-2 8H36l-1.6 6H46l-2 7H32.3L29 33h-9Z"/></svg></a>
+<nav><a href="/#projects">Projects</a><a href="/#studio">Loops</a><a href="/#motion">Motion</a><a href="/#games">Games</a><a href="/#about">About</a><a href="/#contact">Contact ↗</a><button id="theme" aria-label="Dark mode"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/><g><circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></g></svg></button></nav>
+</header>
+<main class="hero"><div class="intro">
+<div class="meta"><i></i>Page not found</div>
+<h1>404<span>.</span></h1>
+<p>That page moved or the link is broken. You can head home or jump straight into a game.</p>
+<div class="actions"><a href="/" class="primary">Back home <b>↗</b></a><a href="/#games">Game Studio <b>→</b></a></div>
+</div><figure>
+<div class="frame"><canvas tabindex="0" aria-label="Interactive wireframe sculpture. Drag or use arrow keys to rotate."></canvas></div>
+<figcaption><small id="label" aria-live="polite">Fig. 01 / Low Frequency</small><div><button id="pause"></button><button aria-label="Previous shape">←</button><button aria-label="Next shape">→</button></div></figcaption>
+</figure></main>
+<script src="/theme.js"></script><script src="/shape.js"></script>
+</body></html>

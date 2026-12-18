@@ -1,6 +1,6 @@
 (()=>{
 const arcade=document.querySelector('.arcade'),panel=document.querySelector('#cabinet'),host=document.querySelector('#game-frame');
-const games=[...arcade.querySelectorAll('button')];
+const games=[...arcade.querySelectorAll('a')];
 function poster(el,orbit){
  const c=el.querySelector('canvas').getContext('2d'),tau=2*Math.PI;
  const bg=c.createRadialGradient(560,270,5,560,270,630);
@@ -51,7 +51,7 @@ function openGame(i){
   if(location.hash==='#'+game.id)history.replaceState(null,'','#games')
  }
 }
-games.forEach((g,i)=>{poster(g,i);g.onclick=()=>openGame(i)});
+games.forEach((g,i)=>{poster(g,i);g.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();openGame(i)}});
 function deepLink(){
  const i=games.findIndex(g=>location.hash==='#'+g.id);
  if(i>=0)openGame(i)

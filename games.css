@@ -1,10 +1,10 @@
 #games{margin-top:76px}
 .arcade{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,2.4vw,36px)}
 .arcade[hidden]{display:none}
-.arcade button{display:block;width:100%;height:auto;margin:0;padding:0;background:transparent;color:inherit;text-align:left;border:0;border-radius:12px}
+.arcade a{display:block;width:100%;height:auto;margin:0;padding:0;background:transparent;color:inherit;text-align:left;border:0;border-radius:12px}
 .arcade canvas{aspect-ratio:112/54;width:100%;height:auto;border-radius:12px;cursor:pointer;touch-action:pan-y;transition:filter .25s}
-.arcade button:hover canvas{filter:brightness(1.19)}
-.arcade button:hover b{background:var(--red);color:white}
+.arcade a:hover canvas{filter:brightness(1.19)}
+.arcade a:hover b{background:var(--red);color:white}
 .game-name,.game-info{color:inherit;display:block}
 .game-name,.game-bar{display:flex;align-items:center;justify-content:space-between}
 .game-name{font:500 clamp(26px,2.4vw,36px) Arial;letter-spacing:-.055em;margin:19px 0 10px}

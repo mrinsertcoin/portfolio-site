@@ -63,7 +63,7 @@
     }
   ]
 }</script>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="studio.css?v=14"><link rel="stylesheet" href="games.css"></head>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="motion.css"><link rel="stylesheet" href="studio.css?v=15"><link rel="stylesheet" href="games.css"></head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
 <header><a href="#top" class="logo" aria-label="Linus Floyd home"><svg width="51" height="34" viewBox="0 0 51 34" fill="currentColor"><path d="M9 1h9l-7 24h11l-2 8H0ZM29 1h22l-2 8H36l-1.6 6H46l-2 7H32.3L29 33h-9Z"/></svg></a>
@@ -96,7 +96,7 @@
 <p>Explore 60 sounds, generate a groove or play a live set. Your patterns stay in this browser.</p>
 <div id="beat" tabindex="-1" role="region" aria-label="Loop Studio">
 <div class="deck-top">
-<div class="deck-tabs"><button aria-pressed="true" data-view="edit">Sequence</button><button aria-pressed="false" data-view="sounds">Sounds</button><button aria-pressed="false" data-view="perform">Perform</button><button aria-pressed="false" data-view="generate">Generate</button></div>
+<div class="deck-tabs"><button aria-pressed="true" data-view="edit">Sequence</button><button aria-pressed="false" data-view="sounds">Sounds</button><button aria-pressed="false" data-view="notes">Notes</button><button aria-pressed="false" data-view="perform">Perform</button><button aria-pressed="false" data-view="generate">Generate</button></div>
 <button id="expand" aria-label="Enter fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6"/></svg><span>Fullscreen</span></button>
 </div>
 <div class="bar">
@@ -111,6 +111,8 @@
 <div id="bank" hidden>
 <div class="bankHead"><select id="instrument" aria-label="Instrument family"></select><div id="tuning"></div></div>
 <div id="voices"></div><div class="bankFoot"><small id="soundNote"></small><button id="listen">▶ Preview</button></div>
+<div class="pitchHead"><small>Master &amp; sample pitch</small><button id="flatPitch" title="Reset all track, sample and master tuning. Keep melodies.">Zero tuning</button></div>
+<div id="pitchStrip"></div>
 </div>
 <div id="perform" hidden>
 <div id="xy" role="group" tabindex="0" aria-label="Filter and reverb pad. Use arrows to move, Home to reset.">
@@ -135,6 +137,12 @@
 <div class="cluster" id="brush" role="group" aria-label="Step dynamics"><button>Ghost</button><button>Hit</button><button>Accent</button><button>Erase</button></div>
 </div>
 <div id="grid"></div>
+<div id="notes" hidden>
+<div class="rollHead"><select id="noteLane" aria-label="Note track"></select><select id="noteScale" aria-label="Note scale"><option>Minor</option><option>Phrygian</option><option>Harmonic minor</option><option>Major</option><option>Dorian</option><option>Locrian</option></select><div id="noteRoot"></div><button id="riff" title="Write pitches for this bar. Start a rhythm if empty.">Riff ↗</button><button id="plain" title="Restore original pitches on this bar">Unpitch</button></div>
+<div class="rollBar"><small id="editBar"></small><span>Drag to draw · Tap again to erase</span><div class="cluster" id="halves"><button>1–8</button><button>9–16</button></div></div>
+<div id="noteRoll" role="group" aria-label="Piano roll"></div>
+<div class="rollKey"><span>ST · semitones above track pitch</span><span>○ Original pitch</span></div>
+</div>
 <div id="mixer" hidden></div>
 <div class="mix"></div>
 </div></section><section id="motion">
@@ -165,4 +173,4 @@
 <section id="about"><div><h2>About me</h2><canvas id="vinyl" tabindex="0" aria-label="Particle vinyl record. Tap or press Enter to scatter."></canvas></div><div><p>I spent four years in the Seattle area and trained as an application developer in Hannover. I speak English and German.</p><p>I like problems I can see in action. In Hexfront, that means getting a camera to follow the curve of a planet. In LogLens, it means turning a wall of logs into a report someone can read.</p>
 <p>When I’m away from the editor, I’m usually digging for groovy techno to mix.</p></div></section>
 <footer id="contact"><div class="light"><small>Get in touch</small><a href="mailto:linusrfloyd@gmail.com">linusrfloyd@gmail.com ↗</a></div><nav><a href="https://github.com/mrinsertcoin">GitHub ↗</a><a href="#top">Back to top ↑</a></nav></footer>
-</main><script src="theme.js"></script><script src="groove.js?v=14"></script><script src="voices.js?v=14"></script><script src="beat.js?v=14"></script><script src="work.js"></script><script src="shape.js"></script><script src="motion.js"></script><script src="lab.js"></script><script src="games.js"></script></body></html>
+</main><script src="theme.js"></script><script src="groove.js?v=15"></script><script src="voices.js?v=15"></script><script src="beat.js?v=15"></script><script src="work.js"></script><script src="shape.js"></script><script src="motion.js"></script><script src="lab.js"></script><script src="games.js"></script></body></html>

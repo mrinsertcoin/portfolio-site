@@ -31,7 +31,7 @@ const grooveEngine=(()=>{
   if(!s.tracks.some(t=>t.lock))s.swing=swing;
   s.tracks.forEach((t,r)=>{
    if(t.lock)return;
-   t.voice=pick(palettes[style][r]);t.tune=0;
+   t.voice=pick(palettes[style][r]);t.tune=0;delete t.melody;
    const a=Array.from(rows[r],Number);
    if([1,4,5].includes(r)){
     const shift=pick([0,2,4,8]);a.push(...a.splice(0,shift));

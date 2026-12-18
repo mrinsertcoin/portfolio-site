@@ -219,3 +219,72 @@ html.deck-open{overflow:hidden}
  #beat #bank button,#beat #instrument{font-size:13px}
  #beat #bank small{font-size:11px}
 }
+/* Pitch and piano roll */
+#beat .pitchHead,#beat .rollBar,#beat .rollKey{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#beat .pitchHead{margin:12px 0 6px;padding-top:6px;border-top:1px solid var(--edge)}
+#beat #bank .pitchHead small{color:#c1bfb7}
+#beat #bank #flatPitch{background:none;color:#ffa581;height:36px;border:none;font-size:12px}
+#pitchStrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+#beat #pitchStrip label,#beat #noteRoot label{display:grid;grid-template-columns:1fr auto;font:12px Arial;color:#ddd;gap:4px;min-width:0}
+#beat #pitchStrip output,#beat #noteRoot output{color:#ffac82;font:12px monospace}
+#beat #pitchStrip input,#beat #noteRoot input{grid-column:1/-1}
+#beat[data-mode=notes] #grid{display:none}
+#beat[data-mode=notes]:not(.expanded){display:flex;flex-direction:column}
+#beat[data-mode=notes] #effects,#beat[data-mode=notes] #oneshots{order:1}
+#beat[data-mode=notes] #mixer,#beat[data-mode=notes] .mix{order:2}
+#beat #notes{margin:0 0 12px;padding:14px;background:#111210;border:1px solid var(--edge);border-radius:9px}
+#beat .rollHead{display:grid;grid-template-columns:1fr 1fr 1.5fr auto auto;align-items:center;gap:10px}
+#beat .rollHead select,#beat .rollHead button{min-width:0;width:100%;height:42px;background:#252625;border:1px solid #444540;color:white;border-radius:6px;padding:0 12px}
+#beat #riff{background:var(--hot);color:#110f0d;font-weight:bold}
+#beat #noteRoot{padding:0 10px}
+#beat .rollBar,#beat .rollKey{font:12px Arial;color:#bbbcb6;margin:13px 0 6px}
+#beat .rollKey{font:11px monospace;margin:10px 0 0}
+#beat #editBar{color:#ff966b;font:12px monospace}
+#beat #halves{display:none}
+#beat #noteRoll{display:grid;grid-template-columns:32px repeat(16,minmax(0,1fr));gap:4px;user-select:none;touch-action:none}
+#beat #noteRoll span{font:11px/21px monospace;text-align:center;color:#abaea7}
+#beat #noteRoll span.playing{color:#ffab89;border-bottom:2px solid var(--hot);line-height:19px}
+#beat #noteRoll button{background:#242523;border:1px solid #30312f;border-radius:4px;padding:0;width:100%;height:clamp(24px,3.8vh,41px);touch-action:none}
+#beat #noteRoll .downbeat{background:#323432}
+#beat #noteRoll .base{border-color:#694331}
+#beat #noteRoll button[data-level="1"]{background:#9e5035}
+#beat #noteRoll button[data-level="2"]{background:var(--hot)}
+#beat #noteRoll button[data-level="3"]{background:#ffbc83}
+#beat #noteRoll button.natural{background:#492d21;border-color:#ff8258;color:#ffc2a3}
+#beat #noteRoll button.natural:after{content:'○'}
+#beat #noteRoll button:hover{border-color:#ffc2a3}
+@media(min-width:1000px){
+ #beat.expanded #pitchStrip{grid-template-columns:1fr 1fr;gap:7px 14px}
+ #beat.expanded #pitchStrip label:first-child{grid-column:1/-1}
+ #beat.expanded[data-mode=notes] .tools{grid-column:1/-1}
+ #beat.expanded #notes{grid-area:5/1/8/3;margin:0}
+ #beat.expanded[data-mode=notes] #scope{height:46px}
+ #beat.expanded #noteRoll button{height:clamp(21px,3vh,39px)}
+}
+@media(max-width:999px){
+ #beat.expanded[data-mode=notes]{display:flex;flex-direction:column}
+ #beat[data-mode=notes]>*{flex-shrink:0}
+ #beat #pitchStrip{grid-template-columns:1fr 1fr;gap:10px 18px}
+ #beat #pitchStrip label:first-child{grid-column:1/-1}
+}
+@media(max-width:680px){
+ #beat #notes{padding:9px}
+ #beat .rollHead{grid-template-columns:1fr 1fr auto auto;gap:6px}
+ #beat .rollHead select{grid-column:span 2;font-size:13px;padding:0 4px}
+ #beat .rollHead button{font-size:13px;padding:0 9px}
+ #beat #noteRoot{grid-column:span 2;padding:0 5px}
+ #beat #noteRoll{grid-template-columns:25px repeat(8,minmax(0,1fr));gap:3px}
+ #beat #noteRoll button{height:34px}
+ #beat #halves{display:flex}
+ #beat .rollBar span{display:none}
+ #beat .rollKey{font:10px Arial}
+ #beat .deck-top{gap:0}
+ #beat .deck-tabs button{font-size:clamp(10px,3.25vw,13px);padding-inline:1.04vw}
+ #beat .deck-top #expand{padding-inline:4px}
+ #beat #pitchStrip label{font-size:11px}
+}
+#beat[data-mode=notes] #scope{flex:none}
+#beat #noteRoll button.playing{box-shadow:inset 0 0 0 1px #ffb5959c;background-image:linear-gradient(#ffab851c,#ffab851c)}
+#beat #grid .pad{font:600 10px monospace;color:#1b100c;padding:0}
+#beat #grid .pad[data-level="1"]{color:white}
+@media(max-width:680px){#beat #grid .pad{font-size:clamp(7px,2.1vw,10px);letter-spacing:-.7px}}

@@ -1,6 +1,6 @@
 (()=>{
-const $=q=>document.querySelector(q),canvas=$('#lab'),ctx=canvas.getContext('2d'),tabs=[...document.querySelectorAll('.tabs button')],slider=$('#scrub'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
-let mode=0,p=.5,w,h,visible=false,raf,manual=false,held=null,balls=[],last=0,playing=0,melting=0,swapped=false;
+const $=q=>document.querySelector(q),canvas=$('#lab'),ctx=canvas.getContext('2d'),tabs=[...document.querySelectorAll('#motion .tabs button:not(#liveTab)')],slider=$('#scrub'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let mode=-1,p=.5,w,h,visible=false,raf,manual=false,held=null,balls=[],last=0,playing=0,melting=0,swapped=false;
 const red='#ff5429',white='#f6f3eb',ink='#171817',clamp=x=>Math.min(1,Math.max(0,x));
 function box(x,y,a,b,color,r=0){
  ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,a,b,r);ctx.fill()
@@ -91,9 +91,9 @@ function gravity(dt){
  for(const b of balls)text(b.char,b.x,b.y+b.size*.048,b.size,b.char==='.'?red:ink);
  line(12,ground,w-12,ground,ink)
 }
-function request(){if(!raf&&visible)raf=requestAnimationFrame(render)}
+function request(){if(mode>=0&&!raf&&visible)raf=requestAnimationFrame(render)}
 function render(t){
- raf=0;if(!visible)return;
+ raf=0;if(!visible||mode<0)return;
  let dt=Math.min(.032,(t-last)/1000);last=t;
  if(playing){
  p=clamp((t-playing)/(mode===1?6500:3200));slider.value=p*1000;
@@ -111,13 +111,14 @@ function resize(){
 new ResizeObserver(resize).observe(canvas);
 new IntersectionObserver(([e])=>{visible=e.isIntersecting;request()}).observe(canvas);
 function scroll(){
- if(reduce.matches||manual||mode===2)return;
+ if(mode<0||reduce.matches||manual||mode===2)return;
  const r=canvas.getBoundingClientRect();
  p=clamp(.5+(innerHeight*.5-r.top-r.height*.5)/(innerHeight*.85+r.height*.33));slider.value=p*1000;request()
 }
 addEventListener('scroll',scroll,{passive:true});resize();scroll();
 function choose(i){
  mode=i;playing=0;manual=false;
+ $('#liveTab').ariaPressed='false';window.liveArt(false);resize();
  tabs.forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));
  slider.hidden=mode===2;
  $('#hint').textContent=['Scroll or scrub to take the sequencer apart','Scroll or scrub through code, play and sound','Drag and flick the letters · Replay to reset'][i];
@@ -125,7 +126,12 @@ function choose(i){
  if(mode===2)drop();else{p=mode===0?.5:0;scroll();slider.value=p*1000}
  request()
 }
+$('#liveTab').onclick=()=>{
+ cancelAnimationFrame(melting);canvas.style.filter='';mode=-1;playing=0;
+ tabs.forEach(b=>b.ariaPressed='false');$('#liveTab').ariaPressed='true';window.liveArt(true)
+};
 tabs.forEach((b,i)=>b.onclick=()=>{
+ if(mode<0){choose(i);return}
  if(reduce.matches){choose(i);return}
  cancelAnimationFrame(melting);swapped=false;
  const stage=canvas,filter=$('feDisplacementMap'),start=performance.now();

@@ -313,3 +313,32 @@ html.deck-open{overflow:hidden}
  #beat #units svg{width:19px}
 }
 @media(max-width:420px){#beat #units .unitButtons button{flex-direction:column;height:57px;gap:3px;font-size:12px}}
+/* A separate light layer keeps the pads and controls stationary. */
+#beat:not(.expanded){position:relative}
+#beat{isolation:isolate}
+#beat #deckSkin{display:none;position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden;border-radius:inherit;background:#0e0e10}
+#beat.illuminated #deckSkin{display:block}
+#beat.expanded #deckSkin{position:fixed}
+#beat #metal,#beat #deckSkin>div{position:absolute;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+#beat #metal{opacity:.19;transition:opacity .15s linear;aspect-ratio:auto}
+#beat #wash{background:radial-gradient(ellipse at 48% 49%,transparent 17%,#ff4a0012 29%,#ff541861 45%,#ff773014 49%,transparent 65%)}
+#beat #snapLight{background:linear-gradient(112deg,#9fcaff77,transparent 36%,transparent 75%,#c6daff55)}
+#beat #airLight{background:repeating-linear-gradient(118deg,transparent 0 6%,#ffccb344 6.1%,transparent 6.3% 12%);mask-image:linear-gradient(transparent,#000,transparent)}
+#beat.illuminated .deck-top{background:transparent}
+#beat.expanded.illuminated .deck-top{background:linear-gradient(#101012f5,#101012aa)}
+#beat.illuminated #scope{background:#07070a94}
+#beat.illuminated #units .unitButtons button:not(.enabled),#beat.illuminated .performance button:not([aria-pressed=true]):not(.firing){background:#211e20c7}
+#beat.illuminated #grid .pad[data-level="0"]{background:#393638ba}
+#beat.illuminated #grid .pad.alt[data-level="0"]{background:#424043bd}
+#beat.illuminated .mix label,#beat.illuminated .track select,#beat.illuminated .deck-tabs button{color:#f2efeb;text-shadow:0 1px 5px #000}
+#beat #surfaceToggle{margin-left:auto;display:grid;place-items:center}
+#beat #surfaceToggle[aria-pressed=true]{color:var(--hot)}
+#beat #surfaceToggle[aria-pressed=false]{opacity:.62}
+#signalArt{background:#06070b}
+#stage:has(#signalArt:not([hidden])):before{content:'';position:absolute;inset:0 0 65px;pointer-events:none;box-shadow:inset 0 0 75px #0007}
+@media(max-width:680px){
+ #beat #surfaceToggle{padding-inline:3px}
+ #beat .deck-tabs button{font-size:clamp(10px,3vw,13px);padding-inline:.85vw}
+ #beat #expand{padding-inline:2px}
+ #beat .deck-top{gap:1px}
+}

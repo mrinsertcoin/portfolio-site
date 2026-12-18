@@ -41,7 +41,7 @@ function openGame(i){
  const title=i?'Orbit Shift':'Trace Bloom';
  panel.querySelector('h3').textContent=title;
  panel.querySelector('p').textContent=i?'Tap, click or press Space to switch rings. Gold diamonds score points. Three hits end your run.':'Move with WASD, arrows or the thumbstick. Hold Trace or Space near cyan nodes. Green packets refill energy.';
- frame.title=title+' game';frame.src='mini-games/'+game.id+'/play.html';
+ frame.title=title+' game';frame.src='mini-games/'+game.id+'/play.html?v=16';
  frame.onload=()=>{if(frame.isConnected&&document.activeElement===document.body)frame.focus({preventScroll:true})};
  arcade.hidden=true;panel.hidden=false;host.replaceChildren(frame);
  panel.scrollIntoView({block:'start'});

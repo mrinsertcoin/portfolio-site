@@ -19,7 +19,7 @@
   bar.innerHTML = `<div class="padrow"><div id="stick" aria-label="Move"><i></i></div>
     <p>Use the stick<br>Hold Trace near cyan rings</p><button id="trace">TRACE</button></div>
     <button id="pauseGame">Pause</button><button id="restart">Start</button><button id="sound">Mute</button>`;
-  canvas.after(bar);
+  (document.getElementById('traceStage')||canvas).after(bar);
   const control = id => bar.querySelector('#'+id);
   function fit(){
     if (window.frameElement) window.frameElement.style.height = Math.ceil(canvas.offsetHeight+bar.offsetHeight)+'px';
@@ -88,6 +88,7 @@
   let stars = [];
 
   function resetGame() {
+    window.ranking?.start();
     state.screen = "playing";
     state.paused = false;
     state.time = 0;
@@ -482,6 +483,7 @@
 
   function gameOver() {
     state.screen = "gameover";
+    releaseTouch();keys.clear();mouse.down=false;window.ranking?.finish(Math.floor(state.score));
     state.best = Math.max(state.best, Math.floor(state.score));
     try{localStorage.setItem("traceBloomBest", String(state.best))}catch{}
     announce("SIGNAL LOST");
@@ -873,6 +875,7 @@
     const next=state.screen+state.paused+muted;
     if(next===prev)return;
     prev=next;
+    if(window.ranking)ranking.launch.hidden=state.screen==='playing'&&!state.paused;
     pauseButton.disabled=state.screen!=='playing';
     pauseButton.textContent=state.paused?'Resume':'Pause';
     restart.textContent=state.screen==='title'?'Start':'Restart';
@@ -953,6 +956,8 @@
     mouse.down = false;
     if (state.screen === "playing") state.paused = true;
   }
+  document.addEventListener('viewranking',pauseGame);
+  document.addEventListener('replaygame',begin);
   window.addEventListener("blur", pauseGame);
   document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(); });
   new IntersectionObserver(([entry]) => {

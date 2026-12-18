@@ -36,7 +36,7 @@ function reset(){
 function action(){
  if(!muted)try{audio??=new AudioContext();audio.resume()}catch{}
  if(mode==='play'){lane=1-lane;sound(lane?220:350,lane?440:160,.08);return}
- if(mode!=='pause')reset();
+ if(mode!=='pause'){reset();window.ranking?.start()}
  mode='play';last=performance.now();hud();sound(235,470,.17)
 }
 function pause(){
@@ -48,10 +48,12 @@ $('#sound').onclick=()=>{muted=!muted;$('#sound').textContent=muted?'Unmute':'Mu
 canvas.onpointerdown=e=>{if(e.isPrimary&&e.button===0){e.preventDefault();window.focus();action()}};
 canvas.oncontextmenu=e=>e.preventDefault();
 addEventListener('keydown',e=>{
+ if(e.target.id==='ranking'&&e.key===' ')return;
  if(e.key===' '||e.key==='ArrowUp'||e.key==='ArrowDown'){
   e.preventDefault();if(!e.repeat)action()
  }else if(e.key.toLowerCase()==='p'&&!e.repeat)toggle()
 });
+document.addEventListener('viewranking',pause);document.addEventListener('replaygame',action);
 addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(!visible)pause();else draw()}).observe(canvas);
@@ -77,7 +79,7 @@ function update(dt){
    if(score>best){best=score;try{localStorage.setItem('lf-orbit-best',String(best))}catch{}}
   }else{
    damage=.36;lives--;streak=0;burst(red);sound(168,37,.32,.13);
-   if(!lives)mode='over'
+   if(!lives){mode='over';window.ranking?.finish(score)}
   }
   objects.shift();const tail=objects.at(-1);
   objects.push({a:tail.a+1.24+Math.random()*.24,safe:Math.random()<.66?1-tail.safe:tail.safe});

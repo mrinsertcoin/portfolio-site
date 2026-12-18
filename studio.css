@@ -193,3 +193,29 @@ html.deck-open{overflow:hidden}
  #beat #generate{padding:10px}
  #beat #perform button:not(.deck-hint button){padding:0 4px}
 }
+#beat #bank{padding:14px;background:#111210;border:1px solid var(--edge);border-radius:9px;margin-bottom:16px}
+#beat .bankHead,#beat .bankFoot{display:flex;align-items:center;justify-content:space-between;gap:14px}
+#beat #tuning{flex:1;max-width:440px}
+#beat #tuning label{display:grid;grid-template-columns:1fr auto;font:12px monospace;color:#ccc}
+#beat #tuning output{color:#ff9a76}
+#beat #tuning input{grid-column:1/-1;width:100%;margin:0}
+#beat #voices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0}
+#beat #bank button,#beat #instrument{background:#272826;color:#efefe9;border:1px solid #444540;border-radius:6px;padding:0 6px;height:44px;width:auto}
+#beat #instrument{min-width:132px}
+#beat #bank button:hover{border-color:var(--hot)}
+#beat #voices button[aria-pressed=true]{background:var(--hot);color:#110f0d;font-weight:bold;border-color:var(--hot)}
+#beat #bank small{font:12px monospace;color:#ffa581}
+#beat #bank #listen{background:transparent;padding:0 13px}
+@media(min-width:1000px){
+ #beat.expanded #bank:not([hidden]){grid-area:4/2/8;margin:0}
+ #beat.expanded #voices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #beat.expanded #voices button{font-size:13px}
+ #beat.expanded #voices button:last-child{grid-column:1/-1}
+}
+@media(max-width:680px){
+ #beat .deck-tabs button{font-size:clamp(11px,3.35vw,13px);padding-inline:1.35vw}
+ #beat #voices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #beat #bank{padding:10px}
+ #beat #bank button,#beat #instrument{font-size:13px}
+ #beat #bank small{font-size:11px}
+}

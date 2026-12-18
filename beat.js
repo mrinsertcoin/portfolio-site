@@ -2,6 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const sounds=[['Deep kick','Punch','Drive','Rumble'],['Conga','Tom','Bongo','Djembe'],['Clap','Snare','Rim','Snap'],['Closed hat','Open hat','Shaker','Ride'],['Wood','Bell','Clave','Agogô'],['Sub','Acid','Dub stab','Reese']];
+sounds.forEach((list,r)=>list.push(...voiceBank.names[r]));
 // 1 = ghost, 2 = normal, 3 = accent. Each kit gets a second bar with a turnaround.
 const kits=[
  [142,14,[0,0,0,2,0,0],['3000200020002000','0003002100020102','0000200000002000','0130012001300121','0020000100200000','0020000000200010'],['0003002101020123','0020000100200201']],
@@ -10,6 +11,11 @@ const kits=[
  [138,0,[0,1,0,0,0,0],['2000200020002000','0002002000020200','0000200000002000','0020002020200020','0000000000000000','0000000000000000'],['0002002000020201','0000000000000000']],
  [145,18,[1,3,3,3,3,3],['3000200020002000','0021003001020012','0000300100003000','0131012001310121','2002000100200100','0020002000100020'],['0021003001020132','2002000100100201']],
  [139,21,[3,0,2,2,3,0],['3000200020002000','2001020010300102','0000200000002000','1021013010210130','0020000200002000','0020010000200010'],['0010300102001020','0200002000020000']]
+,
+ [140,9,[4,6,7,8,8,7],['3000200020002000','0002001000010020','0000200000002000','0020002000200120','2000000000100000','0020002000020020'],['0002001010010021','0000002000000010']],
+ [145,19,[7,4,6,4,9,0],['3000200020002000','0021003001020012','0000200100002000','0120012001200121','2001002000100200','0002002000020020'],['0021003001120023','0002001000201002']],
+ [143,8,[8,8,5,7,6,4],['3000200020002000','0001002000000010','0000200000002000','0020002000200020','0002000000100000','0020000000000100'],['0010002000010021','0000001000000200']],
+ [164,5,[5,5,4,6,4,3],['3000002000200000','0001000001000012','0000300101003001','2021202120212021','0020000000020000','0020000020000200'],['0001002001010012','0010000100020001']]
 ];
 const controls=[['tempo','Tempo',100,165,' BPM'],['swing','Swing',0,50,'%'],['tone','Filter',0,100,'%'],['echo','Delay',0,100,'%'],['vol','Volume',0,100,'%']];
 const lanes=['Kick','Drum','Backbeat','Hi-hat','Percussion','Bass'];
@@ -61,7 +67,7 @@ const tracks=sounds.map((names,r)=>{
  const solo=button(strip,'Solo',()=>{snapshot();s.tracks[r].solo=!s.tracks[r].solo;sync()});
  names.forEach(n=>select.add(new Option(n,n)));track.append(select);
  select.setAttribute('aria-label',lanes[r]+' sound');
- select.onchange=()=>{snapshot();s.tracks[r].voice=select.selectedIndex;sync();audition(r,0,2)};
+ select.onchange=()=>{snapshot();family=r;s.tracks[r].voice=select.selectedIndex;sync();audition(r,0,2)};
  const pads=Array.from({length:16},(_,i)=>{
  const pad=button($('grid'),'',e=>{if(!e.detail){snapshot();setPad(r,i,s.notes[page][r][i]===brush?0:brush);save()}});
  pad.className='pad'+(Math.floor(i/4)%2?' alt':'');pad.dataset.row=r;pad.dataset.col=i;
@@ -118,7 +124,7 @@ function sync(){
  globalKnobs.forEach(k=>k.sync());
  [...$('bars').children].forEach((b,i)=>b.ariaPressed=String(s.mode===i));
  $('undo').disabled=!history.length;
- showPage(s.mode===2?page:s.mode);updateDeck();mix();save()
+ showPage(s.mode===2?page:s.mode);updateDeck();mix();save();warm()
 }
 [...$('brush').children].forEach((b,i)=>{b.onclick=()=>{
  brush=(i+1)%4;for(const btn of $('brush').children)btn.ariaPressed=String(btn===b)
@@ -138,6 +144,33 @@ $('preset').onchange=()=>{
 };
 const deck=$('beat'),tabs=[...deck.querySelectorAll('[data-view]')],rolls=[...$('repeatKeys').children];
 let evolving=false,barsPlayed=0,build=-1,xyX=1,xyY=0,toneFX,room,highFX,roller,holding=-1,holdStart=0;
+let family=0;
+const familySelect=$('instrument');
+['Kicks','Drums','Backbeats','Hats & texture','Bells & wood','Bass & alien'].forEach(n=>familySelect.add(new Option(n)));
+familySelect.onchange=()=>{family=familySelect.selectedIndex;refreshBank()};
+const tune=range($('tuning'),'Tune',-7,7,' st',()=>s.tracks[family].tune||0,v=>{s.tracks[family].tune=v;refreshNote()});
+const pitchFor=r=>2**((s.tracks[r].tune||0)/12);
+const baseHz=[49,55,49,46,36.71,41.2,46.25,43.65,32.7,49];
+function refreshNote(){
+ const v=s.tracks[family].voice;
+ $('soundNote').textContent=sounds[family][v]+(family===0?' · '+(baseHz[v]*pitchFor(0)).toFixed(1)+' Hz':' · '+lanes[family])
+}
+function listen(){
+ init();wake(2.5);
+ hit(family,s.tracks[family].voice,audio.currentTime+.01,0,2,1,true)
+}
+$('listen').onclick=listen;
+const choices=sounds[0].map((_,v)=>button($('voices'),'',()=>{
+ if(s.tracks[family].voice!==v){snapshot();s.tracks[family].voice=v;sync()}
+ if(!timer)listen()
+}));
+function refreshBank(){
+ familySelect.selectedIndex=family;tune.sync();refreshNote();
+ choices.forEach((b,v)=>{
+  b.textContent=sounds[family][v];b.ariaPressed=String(s.tracks[family].voice===v);
+  b.title=family===0?baseHz[v]+' Hz at neutral tuning':b.textContent
+ })
+}
 const locks=lanes.map((label,r)=>button($('locks'),label,()=>{
  snapshot();s.tracks[r].lock=!s.tracks[r].lock;sync();
  message(s.tracks[r].lock?label+' locked. Its rhythm and sound will stay in place.':label+' unlocked.')
@@ -146,18 +179,20 @@ function message(text){$('genMessage').textContent=text}
 function mode(name){
  deck.dataset.mode=name;
  for(const b of tabs)b.ariaPressed=String(b.dataset.view===name);
+ $('bank').hidden=name!=='sounds';
  $('perform').hidden=name!=='perform';$('generate').hidden=name!=='generate';
  if(name!=='perform')releaseRoll()
 }
 tabs.forEach(b=>b.onclick=()=>mode(b.dataset.view));mode('edit');
 function updateDeck(){
+ refreshBank();
  locks.forEach((b,r)=>{b.ariaPressed=String(!!s.tracks[r].lock);b.title='Protect '+sounds[r][s.tracks[r].voice]});
  const all=s.tracks.every(t=>t.lock);
  $('createBeat').disabled=$('vary').disabled=$('evolve').disabled=all;
  if(all)evolving=false;
  $('evolve').ariaPressed=String(evolving);
  $('feel').ariaPressed=String(!!s.human);
- $('styleKit').selectedIndex=s.style??(library.selected===0?1:0)
+ $('styleKit').selectedIndex=s.style??[1,3,2,0,0,1,2,1,6,5][library.selected]
 }
 $('styleKit').onchange=()=>{s.style=$('styleKit').selectedIndex;save()};
 $('createBeat').onclick=()=>{
@@ -208,6 +243,7 @@ $('helpKeys').onclick=()=>{
 function liveChain(context,limiter){
  const input=context.createGain(),dry=context.createGain();
  highFX=context.createBiquadFilter();highFX.type='highpass';highFX.frequency.value=12;
+ highFX.Q.value=.7;
  toneFX=context.createBiquadFilter();toneFX.type='lowpass';toneFX.Q.value=.7;
  const convolver=context.createConvolver(),length=Math.floor(context.sampleRate*1.85);
  const impulse=context.createBuffer(2,length,context.sampleRate);
@@ -330,14 +366,22 @@ function mix(){
   smooth(c.pan.pan,t.pan/100);smooth(c.send.gain,t.send/100)
  })
 }
+// Warm the chosen bank between frames instead of synthesizing on every hit.
+function warm(){
+ const queue=s.tracks.map(({voice},r)=>[r,voice-4]).filter(([,v])=>v>=0);
+ function one(){if(!queue.length)return;voiceBank.render(...queue.shift());if(queue.length)setTimeout(one,12)}
+ one()
+}
 function init(){
  if(!audio){
   audio=new AudioContext();
   master=audio.createGain();master.gain.value=s.vol/100;
-  const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-10;limiter.ratio.value=5;limiter.attack.value=.004;limiter.release.value=.13;
+  const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-6;limiter.knee.value=6;limiter.ratio.value=10;limiter.attack.value=.002;limiter.release.value=.105;
   filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=160*Math.pow(125,s.tone/100);filter.Q.value=.4;
   scope=audio.createAnalyser();scope.fftSize=4096;
-  buildFX(limiter);limiter.connect(master).connect(scope).connect(audio.destination);
+  buildFX(limiter);const safety=audio.createWaveShaper();
+  safety.curve=Float32Array.from({length:4097},(_,i)=>{const a=i/2048-1;return Math.abs(a)<.8?a:Math.sign(a)*(.8+.16*Math.tanh((Math.abs(a)-.8)/.16))});
+  limiter.connect(master).connect(safety).connect(scope).connect(audio.destination);
   delay=audio.createDelay(1);delay.delayTime.value=45/s.tempo;
   const low=audio.createBiquadFilter(),high=audio.createBiquadFilter(),feedback=audio.createGain(),pan=audio.createStereoPanner();
   high.type='highpass';high.frequency.value=320;low.frequency.value=3800;feedback.gain.value=.36;pan.pan.value=-.25;
@@ -359,14 +403,29 @@ function audition(r,i,v){
  if(paint)paint.previewed=true;
  init();wake(2.5);hit(r,s.tracks[r].voice,audio.currentTime+.012,i,v)
 }
-function hit(r,v,t,i,velocity,levelScale=1){
+function hit(r,v,t,i,velocity,levelScale=1,preview=false){
  const accent=levelScale*[0,.36,.78,1][velocity]*(r===0?1:i%4===0?1:i%2?.83:.94);
- const output=channels[r].bus;
- if(r===0&&timer){
+ const output=preview?filter:channels[r].bus,pitch=pitchFor(r);
+ if(r===0&&timer&&!preview){
   const duck=channels[5].bus.gain;
-  duck.cancelScheduledValues(t);duck.setValueAtTime(.32,t);duck.linearRampToValueAtTime(1,t+.115)
+  duck.cancelScheduledValues(t);duck.setTargetAtTime(v>=4?.19:.32,t,.002);duck.setTargetAtTime(1,t+.027,v>=4?.057:.032)
+ }
+ if(v>=4){
+  const src=audio.createBufferSource(),amp=audio.createGain(),ch=channels[r];
+  src.buffer=voiceBank.sample(audio,r,v-4);
+  src.playbackRate.value=pitch*(r===1&&i%3===2?1.12246:r===5&&v===7&&i>=8?.8909:1);
+  amp.gain.value=accent*(preview?.75:1);
+  const slot=preview?'preview':'last';
+  if(ch[slot]&&(preview||r===0||r===5)){
+   const old=ch[slot];old.amp.gain.setTargetAtTime(0,t,.004);old.src.stop(t+.024)
+  }
+  src.connect(amp).connect(output);src.start(t);
+  const part=ch[slot]={src,amp};
+  src.onended=()=>{if(ch[slot]===part)ch[slot]=null};
+  return
  }
  function voice(type,hz,end,len,level,offset=0,cutoff=0,attack=.002){
+  hz*=pitch;end*=pitch;
   const at=t+offset,env=audio.createGain(),isNoise=type==='noise';
   const src=isNoise?audio.createBufferSource():audio.createOscillator();
   if(isNoise)src.buffer=noise;
@@ -377,7 +436,7 @@ function hit(r,v,t,i,velocity,levelScale=1){
    if(cutoff){f.Q.value=v===1&&r===5?7:1.6;f.frequency.exponentialRampToValueAtTime(145,at+len*.76)}
    src.connect(f).connect(env)
   }else src.connect(env);
-  const peak=level*accent;
+  const peak=level*accent*(preview?.75:1);
   env.gain.setValueAtTime(0,at);env.gain.linearRampToValueAtTime(peak,at+attack);
   env.gain.exponentialRampToValueAtTime(peak*.17,at+len*.51);
   env.gain.exponentialRampToValueAtTime(.00001,at+len);env.connect(output);

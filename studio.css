@@ -486,3 +486,62 @@ html.deck-open{overflow:hidden}
 #beat[data-mode=auto] #xy{min-height:110px}
 #beat[data-mode=auto] #perform{margin-bottom:10px}
 #beat[data-mode=auto] #xy:focus-visible{outline:2px solid white}
+
+/* Song timeline and local projects */
+#beat:not(.simple) .deck-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+#beat #units .songUI{padding:18px;background:#131413}
+#beat .songTop,#beat .songLine,#beat .projectRow{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#beat .songLine{margin-top:14px}
+#beat .songTop strong{margin-right:auto}
+#beat .songUI fieldset{margin:0;padding:0;border:0;min-width:0}
+#beat #units .songUI :is(button,select,input:not([hidden])){font:13px Arial;padding:0 12px;border:1px solid #434441;background:#252624;border-radius:6px;color:#eee;height:40px;min-width:0;max-width:100%;margin:0}
+#beat #units .songUI input:not([hidden]){flex:1;min-width:130px;cursor:text}
+#beat #units .songUI button:hover:not(:disabled){border-color:#ff8755}
+#beat #units .songUI :is(#songPlay,#addPart,#saveProject){background:var(--hot);color:#141414;font-weight:bold;border-color:transparent}
+#beat .songUI :is(span,small),#songCursor{font:12px monospace;color:#c3c4bd;letter-spacing:0;text-transform:none}
+#beat .songUI #songTime,#beat .songUI #draftState{color:#ffad84}
+#beat #songStrip{display:flex;gap:5px;overflow-x:auto;padding:5px 3px 10px;margin:14px -3px 0;scrollbar-color:#555 transparent}
+#beat #units #songStrip button{height:94px;flex:var(--bars) 0 auto;min-width:110px;max-width:310px;display:grid;grid-template-columns:minmax(0,1fr);align-content:space-between;text-align:left;background:#232422;border-top:3px solid var(--ink);padding:10px;cursor:grab}
+#beat #units #songStrip button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+#beat #units #songStrip button.live{background:linear-gradient(to right,#58311e var(--progress),#292a28 var(--progress))}
+#beat #units #songStrip b{overflow:hidden;text-overflow:ellipsis;font:600 15px Arial}
+#beat #songStrip em{color:var(--ink);font:11px monospace}
+#beat #partEditor{margin-top:16px;border-top:1px solid var(--edge)}
+#beat #partTracks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
+#beat #units #partTracks button{padding:0 3px;color:#aaa}
+#beat #units .songUI button[aria-pressed=true]:not([draggable]){background:#39261d;color:#ffab87;border-color:#c5673d}
+#beat #units .songUI button:disabled{opacity:.42}
+#beat #projectRows{margin-top:18px}
+#beat .projectRow{border-top:1px solid var(--edge);padding:10px 0}
+#beat .projectRow b{flex:1;font:500 14px Arial;overflow-wrap:anywhere;min-width:90px}
+#beat #units .songUI [hidden]{display:none}
+@media(max-width:720px){
+ #beat #units .songUI{padding:11px}
+ #beat #partTracks{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #beat #units .songUI :is(button,select,input:not([hidden])){font-size:12px;padding:0 8px}
+ #beat #units .songUI input:not([hidden]){font-size:16px}
+ #beat .songTop strong{flex-basis:100%}
+ #beat .songTop span{margin-right:auto}
+ #beat .songLine>*{flex:auto}
+ #beat .projectRow b,#beat .projectRow span{flex-basis:100%}
+ #beat #units #songStrip button{height:86px}
+ #beat #units #songPlay{margin-left:0}
+ #beat .songLine #songSource{max-width:100%;width:48%}
+}
+#beat #units .songUI button[aria-pressed=true]:not([draggable]){color:#ffcab0;border-color:#ee814f}
+#beat #units #partTracks button[aria-pressed=true]{color:#ffcab0;background:#49281a}
+#beat #units #partTracks button[aria-pressed=false]{border-color:#353633;color:#999}
+#beat #units #songStrip button{grid-template-rows:auto auto auto}
+#beat #units #songStrip b{white-space:nowrap;min-width:0}
+#beat .songUI .songTop{display:flex}
+#beat #units .songUI button:focus-visible{outline-offset:-3px}
+#beat #units #songFile{display:none}
+@media(max-width:720px){
+ #beat #arrangePanel .songTop{display:grid;grid-template-columns:1fr auto auto}
+ #beat #arrangePanel .songTop strong{grid-column:1/3}
+ #beat #arrangePanel .songTop span{margin:0;text-align:right}
+ #beat #units #arrangePanel .songTop button{width:100%}
+ #beat #units .songLine #earlier,#beat #units .songLine #later{min-width:39px}
+ #beat #units .songLine #partName{min-width:90px}
+ #beat #units .songLine #partLength{max-width:84px}
+}

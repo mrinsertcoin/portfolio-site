@@ -21,6 +21,7 @@ const controls=[['tempo','Tempo',100,165,' BPM'],['swing','Swing',0,50,'%'],['to
 const lanes=['Kick','Drum','Backbeat','Hi-hat','Percussion','Bass'];
 const key='lf-studio-2',clone=x=>JSON.parse(JSON.stringify(x));
 let library={selected:0,patches:{}},s,history=[],brush=2,page=0,paint=null;
+let songRun=null,arranger;
 let audio,master,noise,timer,next,step,run=0,channels,filter,delay,wet,scope,raf;
 try{const data=JSON.parse(localStorage.getItem(key));if(data?.patches&&kits[data.selected])library=data}catch{}
 function factory(id){
@@ -31,7 +32,8 @@ function factory(id){
  tracks:voices.map((voice,r)=>({voice,mute:false,solo:false,level:[90,86,75,78,66,79][r],pan:[0,-15,4,14,24,0][r],send:[0,31,22,12,43,12][r]}))}
 }
 function save(){
- if(origin)return;
+ if(origin||songRun)return;
+ arranger?.persist();
  if(sceneName)library.draft={name:sceneName,patch:s};
  else{delete library.draft;library.patches[library.selected]=s}
  try{localStorage.setItem(key,JSON.stringify(library))}catch{}
@@ -56,7 +58,7 @@ function range(parent,title,min,max,suffix,read,write,id){
  }
  let changing=false;
  input.oninput=()=>{if(!changing)snapshot();changing=true;write(+input.value);sync();mix()};
- input.onchange=()=>{changing=false;save()};
+ input.onchange=()=>{changing=false;save();if(id==='tempo')arranger?.duration()};
  return {sync,input}
 }
 const globalKnobs=controls.map(([id,title,lo,hi,unit])=>range(document.querySelector('#beat .mix'),title,lo,hi,unit,()=>s[id],v=>s[id]=v,id));
@@ -311,6 +313,7 @@ const spaces={
   tools:{sounds:'Instruments',kick:'Kick',rum:'Rumble'}},
  perform:{label:'Perform',icon:'M3 2h7v7H3zM14 2h7v7h-7zM3 13h7v5H3zM14 13h7v5h-7z',
   tools:{perform:'XY pad',scene:'Scenes',auto:'Automation'}},
+ song:{label:'Song',icon:'M2 3h7v5H2zM11 3h11v5H11zM2 12h13v5H2zM17 12h5v5h-5z',tools:{arrange:'Arrange',projects:'Projects'}},
  mix:{label:'Mix',icon:'M5 2v16M12 2v16M19 2v16M2 6h6M9 14h6M16 8h6',
   tools:{mix:'Mixer'}}
 };
@@ -329,10 +332,12 @@ for(const [id,space] of Object.entries(spaces)){
  }
 }
 function choose(id,name){
+ if(songRun&&name!=='arrange')stop();
  if(origin&&name!=='dna')endDNA(false);
  if(name==='dna'&&deck.dataset.mode!=='dna'){queued=-1;releaseMotion();showSlots();showMotion()}
  currentSpace=id;spaces[id].last=name;
  mode(name);
+ if(id==='song')arranger.show(name);
  if(name==='kick')showKick();
  if(name==='scene'){confirmSlot=-1;action='';showSlots(queued>=0?'Scene '+(queued+1)+' on the next bar.':'Tap an empty slot to save. Tap a saved slot to launch.')}
  if(name==='auto')showMotion();
@@ -360,6 +365,7 @@ mode('edit');
 [...$('complexity').children].forEach((btn,i)=>btn.onclick=()=>{
  const simple=i===0;
  if(deck.classList.contains('simple')===simple)return;
+ if(songRun)stop();
  deck.classList.toggle('simple',simple);
  for(const b of $('complexity').children)b.ariaPressed=String(b===btn);
  if(simple)mode(deck.classList.contains('blending')?'dna':'edit');
@@ -1090,9 +1096,9 @@ function recordStep(col,time,dt){
  if(col===15&&take.bar===take.limit&&take.limit)take.node.port.postMessage({end:Math.round((time+dt)*take.rate)})
 }
 rec.onclick=async()=>{
- if(session)return finishCapture();
+ if(session)return songRun?.record?stop():finishCapture();
  review.pause();init();
- const context=audio,take=session={rate:audio.sampleRate,source:scope,limit:+lengthBars.value,bar:0,parts:[],bytes:0,name:$('preset').value};
+ const context=audio,take=session={rate:audio.sampleRate,source:scope,limit:songRun?.record?songRun.parts.reduce((n,p)=>n+p.bars,0):+lengthBars.value,bar:0,parts:[],bytes:0,name:songRun?.record?($('projectName').value.trim()||'Song'):$('preset').value};
  rec.ariaPressed='true';rec.textContent='Cancel';lengthBars.disabled=true;
  $('take').hidden=true;info.textContent=timer?'Next bar…':'Arming…';
  try{
@@ -1115,7 +1121,7 @@ rec.onclick=async()=>{
   };
   scope.connect(node);
   if(!timer)$('play').click()
- }catch{complete(take,'Recording unavailable in this browser')}
+ }catch{complete(take,'Recording unavailable in this browser');if(songRun?.record)stop()}
 };
 $('review').onclick=()=>{
  if(!review.paused)return review.pause();
@@ -1126,9 +1132,64 @@ review.onplay=()=>$('review').textContent='■ Stop preview';
 review.onpause=()=>$('review').textContent='▶ Preview';
 document.addEventListener('visibilitychange',()=>{if(document.hidden)review.pause()});
 
+// The arranger borrows the sequencer for playback, never the saved editor state.
+function captureLoop(){
+ return {patch:origin||s,live:baseMotion||readMotion(),name:sceneName||$('preset').value}
+}
+function restoreLoop(loop,keepTempo){
+ if(timer||audio)stop();
+ review.pause();resetPerformance();evolving=false;
+ if(keepTempo)snapshot();else{history=[];$('undo').disabled=true}
+ const before=s;s=clone(loop.patch);
+ if(keepTempo){s.tempo=before.tempo;s.vol=before.vol}
+ const plain=loop.name===$('preset').options[library.selected].text&&JSON.stringify(s)===JSON.stringify(library.patches[library.selected]);
+ setSceneName(plain?'':String(loop.name||'Project').slice(0,48));page=0;applyMotion(loop.live);sync()
+}
+function startArrangement(parts,record){
+ if(session){$('songHint').textContent='Finish the current recording first.';return}
+ if(timer)stop();
+ review.pause();queued=-1;releaseMotion();endBuild();releaseRoll();
+ songRun={parts,index:-1,bar:-1,original:s,live:readMotion(),evolving,record};evolving=false;
+ arranger.status(true);deck.classList.add('songRunning');
+ for(const el of [$('preset'),$('reset'),$('undo'),$('tempo')])el.disabled=true;
+ if(record)rec.click();else $('play').click()
+}
+function endArrangement(){
+ if(!songRun)return;
+ const before=songRun;s=before.original;s.vol=+$('vol').value;
+ evolving=before.evolving;songRun=null;applyMotion(before.live);
+ deck.classList.remove('songRunning');
+ for(const el of [$('preset'),$('reset'),$('tempo')])el.disabled=false;
+ arranger.status(false);sync()
+}
+function songBoundary(){
+ const job=songRun;
+ if(++job.bar<(job.parts[job.index]?.bars||0))return true;
+ if(++job.index>=job.parts.length){
+  if(arranger.repeat()&&!job.record)job.index=0;
+  else{
+   clearInterval(timer);const id=run;
+   setTimeout(()=>{if(id===run)stop()},Math.max(0,(next-audio.currentTime)*1000));
+   return false
+  }
+ }
+ job.bar=0;step=0;releaseMotion();
+ const part=job.parts[job.index];
+ s={...clone(part.patch),tempo:job.original.tempo,vol:+$('vol').value};
+ applyMotion(part.live,next);mix();warm();
+ return true
+}
+arranger=window.createArranger({current:captureLoop,scenes:()=>slots,restore:restoreLoop,start:startArrangement,halt:stop,sounds,lanes});
+window.addEventListener('pagehide',()=>{if(!songRun)arranger.persist()});
+$('effects').addEventListener('click',()=>arranger.persist());
+$('xy').addEventListener('pointerup',()=>arranger.persist());
+$('motionDials').addEventListener('change',()=>arranger.persist());
+
 function tick(){
  if(next<audio.currentTime)next=audio.currentTime+.005;
  while(next<audio.currentTime+.075){
+  if(songRun&&step%16===0&&!songBoundary())return;
+  const songIndex=songRun?.index,songBar=songRun?.bar;
   if(step%16===0&&queued>=0&&!paint&&!stroke&&!origin)launch(queued);
   const col=step%16,id=run,bar=s.mode===2?Math.floor(step/16):s.mode;
   const dt=15/s.tempo*(1+(col%2?-1:1)*s.swing/100);
@@ -1149,6 +1210,7 @@ function tick(){
   });
   setTimeout(()=>{
    if(id!==run)return;
+   if(songRun)arranger.progress(songIndex,songBar,col);
    if(kicked)pulse=performance.now();
    if(s.mode===2&&page!==bar&&!paint&&!stroke)showPage(bar);
    if(deck.dataset.mode==='notes')cursor(col);
@@ -1169,6 +1231,7 @@ function stop(){
  pending.clear();for(const item of pads){item.live=null;item.b.classList.remove('queued','firing')}
  cursor(-1);showPage(s.mode===1?1:0);
  if(audio){const old=audio;master.gain.setTargetAtTime(0,old.currentTime,.005);setTimeout(()=>old.close(),50);audio=null}
+ endArrangement()
 }
 $('play').onclick=()=>{if(timer)return stop();review.pause();init();step=0;next=audio.currentTime+.035;$('play').textContent='■ Stop';timer=setInterval(tick,20);tick();wake(1)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})

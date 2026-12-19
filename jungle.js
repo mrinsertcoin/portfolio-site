@@ -1,119 +1,154 @@
 'use strict';
-window.createJungle=({read,commit,snapshot,range,listen,playing,tempo,swing})=>{
+window.createJungle=({read,commit,snapshot,range,listen,playing})=>{
  const $=id=>document.getElementById('jng'+id),pad=$('Orb'),ctx=pad.getContext('2d');
  const presets=[
-  [50,0,81,58,27,73,53,64,78,32,36,72,61],
-  [55,2,372,31,64,83,78,77,43,51,17,88,60],
-  [48,1,923,86,33,49,32,40,95,24,71,41,62],
-  [51,3,643,45,17,84,66,54,61,17,28,95,56]
+  [38,0,81,22,29,91,57,51,55,49,71,84,66],
+  [33,3,372,5,14,84,78,82,75,27,64,92,57],
+  [43,2,923,78,82,65,41,38,61,83,25,57,67],
+  [36,1,643,65,17,75,66,74,45,38,91,94,63]
  ];
- const keys=['root','scale','seed','x','y','flute','breath','calls','drums','tune','seeds','mist','level'];
- function recipe(i){return {...Object.fromEntries(keys.map((k,j)=>[k,presets[i][j]])),preset:i,on:false,evolve:true}}
- const initial=recipe(0),current=()=>read()||initial;
- let solo=false,clock,graph,bar=-1,index,next,visible=false,frame=0,last=0,gesture=null;
+ const keys=['root','scale','seed','x','y','pipes','breath','drone','wind','birds','howls','mist','level'];
+ function recipe(i){return {...Object.fromEntries(keys.map((k,j)=>[k,presets[i][j]])),version:2,preset:i,on:false,evolve:true}}
+ const initial=recipe(0);
+ function current(){
+  const p=read();
+  if(!p)return initial;
+  if(p.version===2)return p;
+  // Translate the old flute patch without changing the saved project on load.
+  return {...initial,root:p.root-12,scale:p.scale,seed:p.seed,on:p.on,evolve:p.evolve,
+   pipes:p.flute,breath:p.breath,level:p.level,mist:p.mist,preset:4}
+ }
+ let solo=false,graph,visible=false,frame=0,last=0,gesture=null;
  const audible=()=>playing()?current().on:solo;
  const scales=[[0,1,3,5,7,8,10],[0,3,5,7,10],[0,2,3,7,8],[0,2,3,5,7,8,11]];
  const clamp=x=>Math.min(100,Math.max(0,x));
- // Stable patterns for saved patches, including their eight-bar variations.
  function random(seed){
   let x=seed+391;
   return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}
  }
- function build(ac,out,noise){
-  function gain(n){const g=ac.createGain();g.gain.value=n;return g}
-  function filter(type,hz,q){
-   const f=ac.createBiquadFilter();f.type=type;f.frequency.value=hz;f.Q.value=q;return f
+ function build(ac,out){
+  const sources=new Set();
+  function start(o,t,d){
+   sources.add(o);o.onended=()=>sources.delete(o);o.start(t);if(d)o.stop(t+d);return o
   }
-  const main=gain(0),flutes=gain(0),skins=gain(0),shaker=gain(0),wet=gain(0);
-  const ir=ac.createBuffer(2,Math.floor(ac.sampleRate*3.6),ac.sampleRate),room=ac.createConvolver();
-  const rnd=random(162);
+  function gain(to,v){const g=ac.createGain();g.gain.value=v;g.connect(to);return g}
+  function pan(to,pos){const g=ac.createStereoPanner();g.pan.value=pos;g.connect(to);return g}
+  function band(to,f,q){
+   const b=ac.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=q;b.connect(to);return b
+  }
+  function tone(to,hz,t=ac.currentTime,d){
+   const o=ac.createOscillator();o.frequency.value=hz;o.connect(to);return start(o,t,d)
+  }
+  function sweep(param,t,d,points){
+   param.setValueAtTime(points[0],t);
+   points.slice(1).forEach((v,i)=>param.linearRampToValueAtTime(v,t+d*(i+1)/(points.length-1)))
+  }
+  const main=gain(out,0),wet=gain(main,0),room=ac.createConvolver(),rng=random(391);
+  const ir=ac.createBuffer(2,Math.floor(ac.sampleRate*5.8),ac.sampleRate);
   for(let c=0;c<2;c++){
    const a=ir.getChannelData(c);
-   for(let i=0;i<a.length;i++)a[i]=(2*rnd()-1)*Math.min(1,i/900)*(1-i/a.length)**3
+   for(let i=0;i<a.length;i++)a[i]=(2*rng()-1)*Math.min(1,i/1600)*(1-i/a.length)**3
   }
-  room.buffer=ir;
-  flutes.connect(main);skins.connect(main);shaker.connect(main);
-  flutes.connect(room);skins.connect(gain(.28)).connect(room);shaker.connect(gain(.22)).connect(room);
-  room.connect(filter('lowpass',3900,.6)).connect(wet).connect(main);main.connect(out);
+  room.buffer=ir;room.connect(wet);
+  const bus={};
+  for(const name of ['pipes','drone','wind','birds','howls']){
+   bus[name]=gain(main,0);bus[name].connect(gain(room,{pipes:1,wind:.25,drone:.3,birds:.54,howls:1.2}[name]))
+  }
+  const air=ac.createBuffer(1,ac.sampleRate*5,ac.sampleRate),data=air.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=rng()*2-1;
+  function noise(to,t,d){
+   const src=ac.createBufferSource();src.buffer=air;src.loop=true;src.connect(to);start(src,t,d)
+  }
+  const set=(param,v,s=.07)=>param.setTargetAtTime(v,ac.currentTime,s);
+  const beds=[-1,1].map((side,i)=>{
+   const wind=band(pan(bus.wind,side*.73),300,.8);
+   noise(wind,ac.currentTime+i*.27);
+   const body=gain(pan(bus.drone,side*.24),.21);
+   tone(gain(body.gain,.055),.047+i*.013);
+   const osc=tone(body,60);tone(gain(osc.detune,5),.09+i*.017);
+   return {osc,wind}
+  });
+  const breath=gain(bus.pipes,0);
+  let calls;
+  function pipe(t,hz,d,pos){
+   const env=gain(pan(calls.pipes,pos),0),gust=gain(pan(calls.breath,pos),0);
+   sweep(env.gain,t,d,[0,.36,.44,.38,.42,.32,.11,0]);
+   sweep(gust.gain,t,d,[0,.42,.23,.17,.22,.13,0]);
+   noise(band(gust,620+hz*2,2.4),t,d);
+   const vibrato=ac.createGain();vibrato.gain.value=0;
+   sweep(vibrato.gain,t,d,[0,3,11,7,14,0]);tone(vibrato,4.1+pos,t,d);
+   for(const [ratio,amp] of [[1,1],[2,.19],[3,.31],[5,.09],[7,.028]]){
+    const o=tone(gain(env,amp),hz*ratio,t,d);
+    sweep(o.detune,t,d,[ -81,-9,2,-3,4,-4,-8,-65]);vibrato.connect(o.detune)
+   }
+  }
+  function birds(t,r,high){
+   const to=pan(calls.birds,r()*1.7-.85),f=(920+high*1120)*(1+r()*.45);
+   const contour=r()<.5?[.85,1.12,1.29,1.04,.91]:[1.17,.92,.78,1.06,1.42];
+   const count=2+Math.floor(r()*4);
+   for(let i=0;i<count;i++){
+    const d=.094+r()*.17,env=gain(to,0),hz=f*(.86+r()*.23);
+    sweep(env.gain,t,d,[0,.061,.053,.035,0]);
+    const o=tone(env,hz,t,d);sweep(o.frequency,t,d,contour.map(v=>hz*v));
+    tone(gain(o.detune,26),24+r()*20,t,d);
+    t+=d+.04+r()*.2
+   }
+  }
+  function howl(t,r,high){
+   const d=3.6+r()*2.9,hz=(157+r()*58)*(1+high*.46),to=pan(calls.howls,r()*1.3-.65);
+   const env=gain(to,0);
+   sweep(env.gain,t,d,[0,.037,.13,.15,.13,.105,.119,.06,.021,0]);
+   const contour=[.79,.93,1.32,1.49,1.46,1.42,1.44,1.34,1.21,.95,.87];
+   for(const [ratio,v] of [[1,1],[2,.59],[3,.22],[4,.095],[5,.06]]){
+    const o=tone(gain(env,v),hz*ratio,t,d);
+    sweep(o.frequency,t,d,contour.map(n=>hz*ratio*n));
+    tone(gain(o.detune,9),5.2,t,d)
+   }
+   noise(band(gain(env,.31),hz*3,3),t,d)
+  }
+  // Independent call intervals let the forest breathe across loop boundaries.
+  let id,rand,melody=0,pipeAt=0,birdAt=0,howlAt=0;
   function update(){
-   const p=current();
-   for(const [g,v] of [[main,p.level*.009],[flutes,p.flute*.01],[skins,p.drums*.01],[shaker,p.seeds*.01],[wet,p.mist*.022]])
-    g.gain.setTargetAtTime(v,ac.currentTime,.018)
-  }
-  function pan(to,pos){const g=ac.createStereoPanner();g.pan.value=pos;g.connect(to);return g}
-  function env(to,t,attack,decay,v){
-   const g=gain(0);g.connect(to);g.gain.setValueAtTime(0,t);
-   g.gain.linearRampToValueAtTime(v,t+attack);g.gain.exponentialRampToValueAtTime(.00001,t+attack+decay);return g
-  }
-  function hiss(to,t,d,hz,q){
-   const src=ac.createBufferSource();src.buffer=noise;src.loop=true;
-   src.connect(filter('bandpass',hz,q)).connect(to);src.start(t,t%1);src.stop(t+d)
-  }
-  function drum(t,type,v,tune){
-   const hz=[89,151,247][type]*2**((tune-45)/100),to=pan(skins,[0,-.31,.37][type]);
-   const d=[.57,.38,.26][type];
-   for(const [ratio,amp,len] of [[1,.62,1],[1.54,.21,.63],[2.18,.11,.44]]){
-    const o=ac.createOscillator();o.frequency.setValueAtTime(hz*ratio*1.48,t);o.frequency.exponentialRampToValueAtTime(hz*ratio,t+.037);
-    o.connect(env(to,t,.003,d*len,v*amp));o.start(t);o.stop(t+d*len+.005)
+   const p=current(),x=p.x/100,y=p.y/100,t=ac.currentTime+.025;
+   const flora=x===1?0:Math.cos(x*Math.PI/2),fauna=Math.sin(x*Math.PI/2);
+   const root=440*2**((p.root-69)/12);
+   set(main.gain,p.level*.009);set(wet.gain,p.mist*.024);set(breath.gain,p.breath*.012);
+   set(bus.pipes.gain,flora*p.pipes*.01);set(bus.drone.gain,flora*p.drone*.01);
+   set(bus.wind.gain,flora*p.wind*.01);
+   set(bus.birds.gain,fauna*p.birds*(.004+.009*y));set(bus.howls.gain,fauna*p.howls*(.013-.009*y));
+   beds.forEach(({wind,osc},i)=>{
+    set(osc.frequency,root*(root>96?.5:1)*(i?1.5:1),.29);
+    set(wind.frequency,(180+880*y)*(1+.46*Math.sin(t*.24+3*i)),.18)
+   });
+   const signature=[p.seed,p.root,p.scale,p.evolve].join('/');
+   if(id!==signature){
+    if(calls)for(const voice of Object.values(calls))set(voice.gain,0,.09);
+    calls={pipes:gain(bus.pipes,1),breath:gain(breath,1),birds:gain(bus.birds,1),howls:gain(bus.howls,1)};
+    id=signature;rand=random(p.seed);melody=0;pipeAt=birdAt=t;howlAt=t+(y>.5?2.3:.38)
    }
-   hiss(env(to,t,.002,.083,v*.45),t,.09,1050+type*810,1)
-  }
-  // Bent attack, delayed vibrato, hollow overtones and filtered air.
-  function flute(t,hz,d,pos,v,breath){
-   const to=pan(flutes,pos),amp=gain(0),vib=ac.createOscillator(),depth=gain(0);
-   amp.connect(to);amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(v,t+Math.min(.11,d*.28));
-   amp.gain.linearRampToValueAtTime(v*.71,t+d*.78);amp.gain.exponentialRampToValueAtTime(.0001,t+d+.19);
-   vib.frequency.value=4.8+pos;depth.gain.setValueAtTime(0,t);depth.gain.linearRampToValueAtTime(19,t+d*.65);
-   vib.connect(depth);vib.start(t);vib.stop(t+d+.2);
-   for(const [ratio,level] of [[1,.44],[2,.071],[3,.042],[5,.012]]){
-    const o=ac.createOscillator();o.frequency.value=hz*ratio;
-    o.detune.setValueAtTime(-105,t);o.detune.linearRampToValueAtTime(-1,t+.095);
-    o.detune.linearRampToValueAtTime(-53,t+d+.16);depth.connect(o.detune);
-    o.connect(gain(level)).connect(amp);o.start(t);o.stop(t+d+.2)
+   if(flora>.001&&p.pipes&&t>=pipeAt){
+    const notes=scales[p.scale],n=p.evolve?[0,2,1,0,3,2,4,0][melody++%8]:0;
+    const d=4.2+rand()*3.4;
+    pipe(t,root*2**(notes[n]/12),d,rand()*.65-.325);pipeAt=t+d*(.82+.37*rand())
    }
-   hiss(gainTo(amp,breath*.0038),t,d+.2,hz*2.7,2.7);
-   hiss(env(to,t,.012,.16,breath*.0014*v),t,.18,2200,1.3)
-  }
-  function gainTo(to,v){const g=gain(v);g.connect(to);return g}
-  function step(col,t){
-   if(!col)bar++;
-   const p=current(),b=p.evolve?bar%8:0,beat=60/tempo();
-   const rand=random(p.seed*363+b*2399+col*7981),density=p.x/100;
-   const low=[0,7,10,14],mid=[3,6,9,13],high=[2,5,11,15];
-   const offset=rand()*.009;
-   if(col===0||low.includes(col)&&rand()<density+.21)drum(t,0,col===0?.97:.72,p.tune);
-   if(mid.includes(col)&&rand()<density+.14)drum(t+offset,1,.56+rand()*.32,p.tune);
-   if(high.includes(col)&&rand()<density)drum(t+offset,2,.47+rand()*.34,p.tune);
-   if(b%4===3&&col>=12&&density>.48)drum(t+beat/8,1+col%2,.39,p.tune);
-   if(col%2===0||rand()<density*.55){
-    const at=t+.009+offset;
-    hiss(env(pan(shaker,col%4?.53:-.49),at,.009,.12,col%4===2?.54:.26),at,.14,6300,1.1)
+   if(fauna>.001&&p.birds&&t>=birdAt){
+    birds(t,rand,y);birdAt=t+(2.2+rand()*4.1)*(1.55-y)
    }
-   const answer=b%2,pattern=answer?[2,6,9,14]:[0,5,8,13],i=pattern.indexOf(col);
-   if(i<0||!p.calls||((i||answer)&&rand()>p.calls/100))return;
-   const scale=scales[p.scale],n=scale.length;
-   const motif=random(p.seed*419+Math.floor(b/4)*351);
-   const phrase=[0,1+Math.floor(motif()*3),Math.floor(motif()*2),3+Math.floor(motif()*2)];
-   const degree=phrase[answer?3-i:i]+Math.round((p.y-32)*n/86)+(b===6?1:0);
-   const note=p.root+scale[(degree+n)%n]+12*Math.floor(degree/n);
-   flute(t+.014,440*2**((note-69)/12),beat*[1.11,.49,.93,.41][i],answer?.43:-.32,i?.69:.89,p.breath)
+   if(fauna>.001&&p.howls&&t>=howlAt){
+    howl(t,rand,y);howlAt=t+8+rand()*5+y*6
+   }
   }
+  update();const clock=setInterval(update,100);
   function release(){
-   main.gain.setTargetAtTime(0,ac.currentTime,.005);
-   setTimeout(()=>{main.disconnect();room.disconnect()},65)
+   clearInterval(clock);set(main.gain,0,.007);
+   for(const src of sources)src.stop(ac.currentTime+.06);
+   setTimeout(()=>{main.disconnect();room.disconnect()},90)
   }
-  update();return {ac,step,update,release}
+  return {ac,release,update}
  }
- function silence(){clearInterval(clock);clock=null;graph?.release();graph=null}
- function preview(){
-  const time=graph.ac.currentTime;
-  if(next<time)next=time+.005;
-  while(next<time+.075){
-   graph.step(index,next);
-   next+=15/tempo()*(1+(index%2?-1:1)*swing()/100);index=(index+1)%16
-  }
- }
- for(let i=48;i<72;i++)$('Root').add(new Option('C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[i%12]+(Math.floor(i/12)-1),i));
+
+ function silence(){graph?.release();graph=null}
+ for(let i=33;i<60;i++)$('Root').add(new Option('C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ')[i%12]+(Math.floor(i/12)-1),i));
  const dials=keys.slice(5).map(k=>{
   const label=k[0].toUpperCase()+k.slice(1);
   return range($('Dials'),label,0,100,'%',()=>current()[k],v=>edit({[k]:v},false),'jng'+label)
@@ -123,15 +158,14 @@ window.createJungle=({read,commit,snapshot,range,listen,playing,tempo,swing})=>{
   const p=current();
   if(!audible())silence();
   else if(!graph){
-   bar=-1;graph=build(...listen());
-   if(solo){index=0;next=graph.ac.currentTime+.025;clock=setInterval(preview,20);preview()}
+   graph=build(...listen());
   }else graph.update();
   $('Listen').disabled=playing();$('Listen').textContent=solo?'■ Stop':'▶ Listen';
   $('Layer').ariaPressed=String(p.on);$('Layer').textContent=p.on?'Layer on':'Layer off';
   $('Evolve').ariaPressed=String(p.evolve);
   $('Preset').selectedIndex=p.preset;$('Root').value=p.root;$('Chord').selectedIndex=p.scale;
-  $('Read').textContent='DENSITY '+Math.round(p.x)+' · HEIGHT '+Math.round(p.y);
-  $('Hint').textContent=solo?'Listening solo. Drag right for busier drums or up for higher flutes. Enable Layer to keep Jungle with your beat.':hint;
+  $('Read').textContent='FLORA '+Math.round(100-p.x)+'  /  FAUNA '+Math.round(p.x);
+  $('Hint').textContent=solo?'Listening solo. Left for deep pipes and wind, right for wildlife. Move up for birds or down for howls.':hint;
   dials.forEach(d=>d.sync());draw()
  }
  function edit(patch,done=true,play=false){
@@ -148,7 +182,7 @@ window.createJungle=({read,commit,snapshot,range,listen,playing,tempo,swing})=>{
  $('Chord').onchange=e=>edit({scale:e.target.selectedIndex});
  $('Generate').onclick=()=>{
   const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
-  edit({seed:r(0,65535),root:r(48,58),scale:r(0,3),x:r(18,95),y:r(12,75),flute:r(54,91),breath:r(26,92),calls:r(36,84),drums:r(45,96),tune:r(16,81),seeds:r(9,65),mist:r(42,94),evolve:true},true,true)
+  edit({seed:r(0,65535),root:r(33,45),scale:r(0,3),x:r(9,86),y:r(9,91),pipes:r(65,96),breath:r(33,90),drone:r(27,85),wind:r(34,90),birds:r(38,88),howls:r(48,94),mist:r(62,95),evolve:true},true,true)
  };
  function drag(e){
   if(gesture!==e.pointerId)return;
@@ -236,9 +270,13 @@ window.createJungle=({read,commit,snapshot,range,listen,playing,tempo,swing})=>{
   }
   ctx.strokeStyle='#eeffe697';ctx.setLineDash([2,5]);ctx.beginPath();
   ctx.moveTo(x,10);ctx.lineTo(x,h-48);ctx.moveTo(8,y);ctx.lineTo(w-8,y);ctx.stroke();ctx.setLineDash([]);
+  ctx.save();
+  ctx.shadowColor='#02130f';ctx.shadowBlur=6;ctx.fillStyle='#edfff1';ctx.font='bold 12px monospace';
+  ctx.textAlign='left';ctx.fillText('FLORA',15,24);ctx.textAlign='right';ctx.fillText('FAUNA',w-15,24);
+  ctx.restore();
   ctx.shadowColor='#ff6c24';ctx.shadowBlur=15;ctx.fillStyle='#ff692a';
   ctx.beginPath();ctx.arc(x,y,8,0,tau);ctx.fill();ctx.shadowBlur=0;
-  ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,13+2*Math.sin(t*tempo()*tau/60),0,tau);ctx.stroke()
+  ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,13+2*Math.sin(t*1.6),0,tau);ctx.stroke()
  }
  function animate(now){
   frame=0;if(!visible||!audible())return;
@@ -248,5 +286,5 @@ window.createJungle=({read,commit,snapshot,range,listen,playing,tempo,swing})=>{
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;draw()}).observe(pad);
  function destroy(){solo=false;silence()}
  sync();
- return {sync,audible,destroy,endPreview(){if(solo){solo=false;sync()}},transport(){destroy();sync()},step(col,t){graph?.step(col,t)}}
+ return {sync,audible,destroy,endPreview(){if(solo){solo=false;sync()}},transport(){destroy();sync()}}
 };

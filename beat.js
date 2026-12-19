@@ -1222,7 +1222,7 @@ function tick(){
   const dt=15/s.tempo*(1+(col%2?-1:1)*s.swing/100);
   motionStep(col,next);recordStep(col,next,dt);
   if(col===0)evolveBar();
-  buildStep(next,dt);jungle.step(col,next);
+  buildStep(next,dt);
   if(on(3))chop(next,dt);
   for(const i of pending)trigger(i,next);
   pending.clear();
@@ -1267,8 +1267,7 @@ engine=window.createExosphere({
 });
 jungle=window.createJungle({
  read:()=>s.jungle,commit:(p,done)=>{s.jungle=p;if(done)save()},snapshot,range,
- listen:()=>{review.pause();init();wake(1);return [audio,filter,noise]},playing:()=>!!timer,
- tempo:()=>s.tempo,swing:()=>s.swing
+ listen:()=>{review.pause();init();wake(1);return [audio,filter]},playing:()=>!!timer
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
 })();

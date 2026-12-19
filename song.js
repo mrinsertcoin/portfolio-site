@@ -124,8 +124,9 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
    if(p.motion)ok(Array.isArray(p.motion.frames)&&[16,32,64].includes(p.motion.frames.length)&&p.motion.frames.every(frame));
    if(p.jungle){
     const j=p.jungle;
-    ok(integer(j.root,48,71)&&integer(j.scale,0,3)&&integer(j.seed,0,65535)&&integer(j.preset,0,4));
-    ok(typeof j.on==='boolean'&&typeof j.evolve==='boolean'&&['x','y','flute','breath','calls','drums','tune','seeds','mist','level'].every(k=>range(j[k],0,100)))
+    const forest=j.version===2;
+    ok((forest?integer(j.root,33,59):integer(j.root,48,71))&&integer(j.scale,0,3)&&integer(j.seed,0,65535)&&integer(j.preset,0,4));
+    ok(typeof j.on==='boolean'&&typeof j.evolve==='boolean'&&(forest?['x','y','pipes','breath','drone','wind','birds','howls','mist','level']:['x','y','flute','breath','calls','drums','tune','seeds','mist','level']).every(k=>range(j[k],0,100)))
    }
    if(p.exo){
     const e=p.exo;

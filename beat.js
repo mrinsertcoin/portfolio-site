@@ -140,9 +140,6 @@ function sync(){
 }});
 $('brush').children[1].click();
 [...$('bars').children].forEach((b,i)=>b.onclick=()=>{snapshot();s.mode=i;sync()});
-$('mixToggle').onclick=()=>{
- $('mixer').hidden=!$('mixer').hidden;$('mixToggle').setAttribute('aria-expanded',String(!$('mixer').hidden))
-};
 $('undo').onclick=()=>{if(history.length){resetPerformance();const before=history.pop();s=before.patch;playingSlot=before.slot;setSceneName(before.name);applyMotion(before.live);showSlots();sync();message('Undid the last edit.')}};
 $('reset').onclick=()=>{snapshot();resetPerformance();evolving=false;releaseRoll();endBuild();setXY(1,0);s=factory(library.selected);page=0;fx.forEach(b=>b.ariaPressed="false");applyFX();sync()};
 $('preset').selectedIndex=library.selected;
@@ -155,7 +152,7 @@ $('preset').onchange=()=>{
  library.selected=$('preset').selectedIndex;history=[];page=0;
  s=library.patches[library.selected]||factory(library.selected);sync()
 };
-const deck=$('beat'),tabs=[...deck.querySelectorAll('[data-view]')],rolls=[...$('repeatKeys').children];
+const deck=$('beat'),rolls=[...$('repeatKeys').children];
 let motionDials=[];
 let evolving=false,barsPlayed=0,build=-1,xyX=1,xyY=0,toneFX,room,highFX,roller,holding=-1,holdStart=0;
 let family=0;
@@ -302,25 +299,71 @@ const locks=lanes.map((label,r)=>button($('locks'),label,()=>{
  message(s.tracks[r].lock?label+' locked. Its rhythm and sound will stay in place.':label+' unlocked.')
 }));
 function message(text){$('genMessage').textContent=text}
+// Each workspace owns a short tool list. New editors can register here without
+// expanding the transport. A module uses <id>Btn + <id>Panel in the rack.
+// Future homes: Pattern / arranger, Sound / sampler, Perform / MIDI, Mix / stems.
+// Keep dense editors separate from the shared controls. A fifth tool should
+// trigger a layout review on small screens rather than shrinking the targets.
+const spaces={
+ pattern:{label:'Pattern',icon:'M2 4h4v4H2zM10 4h4v4h-4zM18 4h4v4h-4zM2 12h4v4H2zM10 12h4v4h-4zM18 12h4v4h-4z',
+  tools:{edit:'Steps',notes:'Notes',generate:'Generate',dna:'DNA Morph'}},
+ sound:{label:'Sound',icon:'M2 10h3l2-6 4 13 3-14 3 10 2-3h3',
+  tools:{sounds:'Instruments',kick:'Kick',rum:'Rumble'}},
+ perform:{label:'Perform',icon:'M3 2h7v7H3zM14 2h7v7h-7zM3 13h7v5H3zM14 13h7v5h-7z',
+  tools:{perform:'XY pad',scene:'Scenes',auto:'Automation'}},
+ mix:{label:'Mix',icon:'M5 2v16M12 2v16M19 2v16M2 6h6M9 14h6M16 8h6',
+  tools:{mix:'Mixer'}}
+};
+const nav=deck.querySelector('.deck-tabs'),toolbar=deck.querySelector('.unitButtons');
+const modulesUI=new Map();
+let currentSpace='pattern';
+for(const [id,space] of Object.entries(spaces)){
+ space.last=Object.keys(space.tools)[0];
+ space.tab=button(nav,space.label,()=>choose(id,space.last));
+ space.tab.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 20"><path d="'+space.icon+'"/></svg>'+space.label;
+ space.tab.dataset.space=id;
+ for(const [name,title] of Object.entries(space.tools)){
+  const panel=$(name+'Panel'),btn=$(name+'Btn')||document.createElement('button');
+  btn.textContent=title;btn.dataset.tool=name;btn.onclick=()=>choose(id,name);
+  toolbar.append(btn);modulesUI.set(name,{id,btn,panel})
+ }
+}
+function choose(id,name){
+ if(origin&&name!=='dna')endDNA(false);
+ if(name==='dna'&&deck.dataset.mode!=='dna'){queued=-1;releaseMotion();showSlots();showMotion()}
+ currentSpace=id;spaces[id].last=name;
+ mode(name);
+ if(name==='kick')showKick();
+ if(name==='scene'){confirmSlot=-1;action='';showSlots(queued>=0?'Scene '+(queued+1)+' on the next bar.':'Tap an empty slot to save. Tap a saved slot to launch.')}
+ if(name==='auto')showMotion();
+ if(deck.classList.contains('expanded'))deck.scrollTop=0
+}
 function mode(name){
- deck.dataset.mode=name;
- for(const b of tabs)b.ariaPressed=String(b.dataset.view===name);
+ const simple=deck.classList.contains('simple'),id=simple?'pattern':currentSpace;
+ deck.dataset.mode=name;deck.dataset.workspace=id;
+ for(const [key,space] of Object.entries(spaces))space.tab.ariaPressed=String(key===id);
+ toolbar.hidden=Object.keys(spaces[id].tools).length===1;
+ for(const [key,{id:owner,btn,panel}] of modulesUI){
+  btn.hidden=owner!==id;btn.ariaPressed=String(key===name);
+  if(panel){panel.hidden=key!==name;btn.ariaExpanded=String(!panel.hidden)}
+ }
  $('notes').hidden=name!=='notes';
  if(name==='notes'&&s)drawNotes();
  $('bank').hidden=name!=='sounds';
- $('perform').hidden=name!=='perform';$('generate').hidden=name!=='generate';
+ $('perform').hidden=name!=='perform'&&name!=='auto';
+ $('generate').hidden=name!=='generate';
+ $('mixer').hidden=name!=='mix';
  if(name!=='notes')cursor(-1);
  if(name!=='perform')releaseRoll()
 }
-tabs.forEach(b=>b.onclick=()=>mode(b.dataset.view));mode('edit');
-let advancedTab='edit';
+mode('edit');
 [...$('complexity').children].forEach((btn,i)=>btn.onclick=()=>{
  const simple=i===0;
  if(deck.classList.contains('simple')===simple)return;
- if(simple)advancedTab=deck.dataset.mode;
  deck.classList.toggle('simple',simple);
  for(const b of $('complexity').children)b.ariaPressed=String(b===btn);
- mode(simple?'edit':advancedTab);
+ if(simple)mode(deck.classList.contains('blending')?'dna':'edit');
+ else choose(currentSpace,spaces[currentSpace].last);
  deck.scrollTop=0
 });
 function updateDeck(){
@@ -476,9 +519,9 @@ window.addEventListener('keydown',e=>{
  if(!deck.contains(document.activeElement)&&!deck.classList.contains('expanded'))return;
  if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select,input,textarea')||e.defaultPrevented)return;
  if(k==='f'){e.preventDefault();if(!e.repeat)toggleFull();return}
- if(k===' '&&(deck.dataset.mode==='perform'||!e.target.matches('button'))){e.preventDefault();if(!e.repeat)$('play').click();return}
- if(deck.dataset.mode!=='perform')return;
- if(k.startsWith('arrow')||k==='home'){
+ if(k===' '&&(!e.target.matches('button,a'))){e.preventDefault();if(!e.repeat)$('play').click();return}
+ if(deck.dataset.workspace!=='perform')return;
+ if(!$('perform').hidden&&(k.startsWith('arrow')||k==='home')){
   e.preventDefault();
   if(k==='home')setXY(1,0);
   else setXY(xyX+({arrowright:.05,arrowleft:-.05}[k]||0),xyY+({arrowup:.05,arrowdown:-.05}[k]||0));
@@ -534,7 +577,7 @@ function endDNA(keep){
 }
 function blend(){
  if(+dna.value===0)return endDNA(false);
- if(!origin){origin=clone(s);evolving=false;mode('edit')}
+ if(!origin){origin=clone(s);evolving=false}
  s=lfEngines.morph(origin,library.patches[target.value]||factory(+target.value),dna.value/100);
  sync()
 }
@@ -542,18 +585,6 @@ dna.oninput=blend;
 target.onchange=()=>{if(origin)blend()};
 $('cancelDNA').onclick=()=>endDNA(false);
 $('keepDNA').onclick=()=>endDNA(true);
-for(const id of ['dna','rum','scene','auto','kick'])$(id+'Btn').onclick=()=>{
- const panel=$(id+'Panel'),opening=panel.hidden;
- if(origin)endDNA(false);
- if(opening&&id==='dna'){queued=-1;releaseMotion();showSlots();showMotion()}
- for(const other of ['dna','rum','scene','auto','kick']){
-  $(other+'Panel').hidden=!(other===id&&opening);
-  $(other+'Btn').setAttribute('aria-expanded',String(other===id&&opening))
- }
- if(opening&&id==='kick')showKick();
- if(opening&&id==='scene'){confirmSlot=-1;action='';showSlots()}
- if(opening&&id==='auto')showMotion()
-};
 const bins=new Uint8Array(2048);
 window.loopSignal=()=>{
  const data={playing:!!timer,name:$('preset').value,tempo:s.tempo,kick:0,bass:0,mid:0,high:0,blend:dna.value/100};

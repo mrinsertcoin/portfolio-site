@@ -8,8 +8,7 @@
 #beat .bar #play{color:#141414;font-weight:700;background:var(--hot);border:0}
 #beat #undo{font-size:21px;padding:0;width:40px}
 #beat #scope{flex:1;min-width:0;width:0;height:40px;aspect-ratio:auto;cursor:default;margin:0 2%;touch-action:auto}
-#beat #mixToggle{display:flex;align-items:center;gap:9px}
-#beat #mixToggle[aria-expanded=true],#beat .bar button:hover:not(:disabled,:first-child){color:var(--hot);border-color:#965338}
+#beat .bar button:hover:not(:disabled,:first-child){color:var(--hot);border-color:#965338}
 #beat .tools,.cluster{display:flex;align-items:center}
 #beat .tools{gap:16px;margin:18px 0}
 #beat .cluster{background:#0b0c0b;padding:3px;gap:2px;border-radius:7px}
@@ -60,8 +59,8 @@
  #beat{padding:15px 11px;--unit:3px}
  #beat .bar{gap:6px;padding-bottom:12px}
  #beat .bar button,#beat #preset{padding:0 9px;font-size:13px}
- #beat #mixToggle svg,#beat #scope,#position{display:none}
- #beat #mixToggle{margin-left:auto}
+ #beat #scope,#position{display:none}
+
  #beat .tools{gap:4px;margin:13px 0 6px}
  #beat .cluster button{padding:0 7px;font-size:12px}
  #beat #grid{grid-template-columns:repeat(16,minmax(0,1fr))}
@@ -109,7 +108,7 @@
 @keyframes travel{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 #beat .tools{border-top:1px solid var(--edge);margin-top:20px;padding-top:16px}
 @media(max-width:950px){.performance{grid-template-columns:125px repeat(4,minmax(0,1fr))}#beat .performance button{font-size:13px;gap:6px}}
-@media(max-width:800px){#beat #monitor{display:none}#beat #mixToggle{margin-left:auto}.performance{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.performance small{grid-column:1/-1;margin:4px 0}#beat #scope{margin:12px 0;height:65px}}
+@media(max-width:800px){#beat #monitor{display:none}.performance{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.performance small{grid-column:1/-1;margin:4px 0}#beat #scope{margin:12px 0;height:65px}}
 @media(max-width:590px){#beat .performance button{height:56px;flex-direction:column;gap:4px;padding:1px;font-size:clamp(10px,2.85vw,13px)}#beat .tools{margin-top:14px;padding-top:12px}}
 #beat .bar #reset{margin-left:0}
 #beat #effects button[aria-pressed=true] svg{color:#191a18}
@@ -119,7 +118,6 @@
 #beat .deck-top,#beat .deck-tabs,#beat .deck-hint,#beat #expand,.gen-row,.lock-row{display:flex;align-items:center;gap:8px}
 #beat .deck-top{justify-content:space-between;margin-bottom:18px;border-bottom:1px solid var(--edge);background:inherit}
 #beat .deck-top button,#beat .deck-hint button{background:none;color:#b9bbb6;border:0;border-radius:0;height:42px;width:auto;padding:0 10px 10px}
-#beat .deck-tabs button{border-bottom:2px solid transparent}
 #beat .deck-tabs button[aria-pressed=true]{color:#fff;border-color:var(--hot)}
 #beat .deck-top button:hover,#beat .deck-hint button:hover{color:var(--hot)}
 #beat #expand span{color:inherit}
@@ -318,9 +316,9 @@ html.deck-open{overflow:hidden}
 #beat #complexity{margin-bottom:10px}
 #beat #complexity button{padding:0 12px;height:34px;border-radius:5px;font-size:13px}
 #beat #complexity button[aria-pressed=true]{color:#141414;background:var(--hot);font-weight:bold}
-#beat .deck-tabs{margin-right:auto}
+#beat .deck-tabs{margin-right:0}
 #beat #stepHint{display:none}
-#beat.simple :is(.deck-tabs,#mixToggle,#mixer,#brush,#effects,#oneshots,#bank,#generate,#perform,#notes,#keyGuide),
+#beat.simple :is(.deck-tabs,#mixer,#brush,#effects,#oneshots,#bank,#generate,#perform,#notes,#keyGuide),
 #beat.simple:not(.blending) #units,#beat.simple .mix label:nth-child(n+2):nth-child(-n+4){display:none}
 #beat.simple #stepHint{display:block;color:#b9bbb6;font:13px Arial}
 #beat.simple #position{margin-left:auto}
@@ -362,7 +360,6 @@ html.deck-open{overflow:hidden}
 }
 
 /* Advanced performance rack */
-@media(min-width:1040px){#units .unitButtons{grid-template-columns:repeat(6,minmax(0,1fr))}}
 #beat.simple #units .module,#beat #units .module[hidden]{display:none}
 #units .module{background:#101110;padding:14px;border:1px solid #353632;border-radius:9px;margin-top:8px}
 #units .moduleBar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
@@ -374,19 +371,18 @@ html.deck-open{overflow:hidden}
 #scenePads{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:12px}
 #beat #units #scenePads button{display:grid;align-content:space-between;text-align:left;height:78px;padding:9px;min-width:0;background:#1f201f;font:12px monospace;color:#aaa}
 #scenePads b{font:500 14px Arial;overflow:hidden;text-overflow:ellipsis;color:white}
-#scenePads i{height:13px;display:flex;align-items:end;gap:2px}
+#scenePads i{width:100%;border-radius:0;background:transparent;height:13px;display:flex;align-items:end;gap:2px}
 #scenePads i span{flex:1;background:#ff895b}
 #beat #units #scenePads button[aria-pressed=true]{border-color:#ff6939;background:#3c2219}
 #beat #units #scenePads button.queued{border-color:#ffd79e;box-shadow:inset 0 -3px #ffd79e}
 #beat #units #scenePads button:hover{border-color:#ff905f}
 #beat #kickTrace,#autoGraph{display:flex;width:100%;height:72px;margin:12px 0 0;aspect-ratio:auto;background:#181918;border-radius:5px;pointer-events:none}
 #autoGraph{gap:2px;align-items:end;padding:6px}
-#autoGraph i{flex:1;display:flex;align-items:end;gap:1px;height:100%;background:#272825}
+#autoGraph i{width:auto;border-radius:0;flex:1;display:flex;align-items:end;gap:1px;height:100%;background:#272825}
 #autoGraph i:nth-child(4n+1){background:#353631}
 #autoGraph i.now{outline:1px solid white}
 #autoGraph i:before,#autoGraph i:after{content:'';flex:1;height:var(--f,0);background:#ff713d}
 #autoGraph i:after{height:var(--r,0);background:#b3b0fc}
-#motionDials label:before{content:none}
 #units #motionDials label+label output{color:#b3b0fc}
 @media(max-width:1000px){
  #units .dials{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -402,3 +398,91 @@ html.deck-open{overflow:hidden}
  #scenePads i,#autoGraph{gap:1px}
  #beat #units #kickType{flex:2}
 }
+
+/* Workspace navigation. Keep the same transport and tool order at all sizes. */
+#beat #toVisual{display:flex;align-items:center;margin-left:auto;gap:7px}
+#beat #toVisual svg,#beat .deck-tabs svg{width:19px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#beat.simple #toVisual,#beat.simple .deck-tabs,#beat #units .unitButtons[hidden],#beat #units .unitButtons button[hidden]{display:none}
+#beat:not(.simple).expanded{display:block;max-width:none}
+#beat:not(.simple) .deck-top{margin-bottom:14px}
+#beat:not(.simple) .bar{padding:0}
+#beat:not(.simple) #undo{margin-left:auto}
+#beat:not(.simple) #monitor+#undo{margin-left:0}
+#beat:not(.simple) .transportAudio{display:flex;gap:18px;align-items:center;margin:15px 0 18px}
+#beat:not(.simple) #scope{width:0;min-width:0;flex:1;height:58px;margin:0}
+#beat:not(.simple) #recorder{margin:0;max-width:55%}
+#beat:not(.simple) #lengthBars{max-width:112px}
+#beat:not(.simple) #take{margin-left:0}
+#beat:not(.simple) .deck-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-bottom:1px solid var(--edge);margin:0 0 16px}
+#beat:not(.simple) .deck-tabs button{width:100%;position:relative;display:flex;align-items:center;justify-content:center;gap:9px;height:48px;color:#acaeaa;font:500 15px Arial;border:0;border-radius:0;background:transparent;padding:0 5px}
+#beat:not(.simple) .deck-tabs button:hover{color:white;background:#ffffff06}
+#beat:not(.simple) .deck-tabs button[aria-pressed=true]{color:white;box-shadow:inset 0 -2px var(--hot)}
+#beat .deck-tabs button[aria-pressed=true] svg{color:var(--hot)}
+#beat #units .unitButtons{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+#beat #units .unitButtons button{position:relative;display:flex;flex-direction:row;height:36px;font:13px Arial;color:#c7c7c4;padding:0 15px;border:1px solid transparent;background:transparent;border-radius:7px}
+#beat #units .unitButtons button:hover{color:#fff;background:#ffffff08}
+#beat #units .unitButtons button[aria-pressed=true]{background:#363735;color:white;border-color:#494a47}
+#beat #units .unitButtons button.enabled:after{content:'';width:5px;height:5px;border-radius:50%;background:#ff804f;position:absolute;right:5px;top:5px}
+#beat:not(.simple) #rack{margin-bottom:0}
+#beat:not(.simple) .tools{border:0;padding:0;margin:16px 0 12px}
+#beat:not(.simple):not([data-workspace=pattern]) :is(.tools,#grid),
+#beat:not([data-workspace=perform]) .performance{display:none}
+#beat:not(.simple):not([data-workspace=mix]) .mix label:nth-child(n+2):nth-child(-n+4){display:none}
+#beat:not(.simple):not([data-workspace=mix]) .mix label{flex:1}
+#beat:not(.simple):not([data-workspace=mix]) .mix output{display:inline;float:right;margin:0}
+#beat:not(.simple) .mix{margin-top:20px;padding-top:16px}
+#beat:not(.simple) #mixer:not([hidden]){margin-top:0;border-top:0;padding-top:6px}
+#beat:not(.simple) .performance{margin-top:12px}
+#beat:not(.simple) #perform:not([hidden]){margin:16px 0;grid-template-columns:1.35fr 1fr}
+#beat:not(.simple) #generate:not([hidden]){margin:12px 0 18px}
+#beat:not(.simple) #bank:not([hidden]){margin:0}
+#beat:not(.simple).expanded #grid{grid-template-columns:145px repeat(16,minmax(0,1fr))}
+@media(min-width:950px){
+ #beat:not(.simple).expanded #voices{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #beat:not(.simple).expanded .gen-row{display:flex}
+ #beat:not(.simple).expanded #styleKit{width:auto}
+ #beat:not(.simple).expanded #locks{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #beat:not(.simple).expanded #pitchStrip{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #beat:not(.simple).expanded #pitchStrip label:first-child{grid-column:auto}
+}
+@media(max-width:800px){
+ #beat:not(.simple) #monitor+#undo{margin-left:auto}
+ #beat:not(.simple) .transportAudio{gap:10px;flex-direction:column;align-items:stretch;margin:12px 0 6px}
+ #beat:not(.simple) #scope{flex:none;width:100%;height:46px}
+ #beat:not(.simple) #recorder{max-width:none}
+ #beat:not(.simple) #takeInfo{margin-left:auto}
+ #beat:not(.simple) .deck-tabs button{font-size:13px;gap:6px}
+ #beat:not(.simple) #perform:not([hidden]){grid-template-columns:1fr}
+}
+@media(max-width:720px){
+ #beat:not(.simple).expanded #grid{grid-template-columns:repeat(16,minmax(0,1fr))}
+ #beat:not(.simple) .deck-tabs{margin-bottom:10px}
+ #beat:not(.simple) .deck-tabs button{height:56px;flex-direction:column;gap:4px;padding:0;font-size:12px}
+ #beat #units .unitButtons{gap:4px;margin-bottom:12px}
+ #beat #units .unitButtons button{flex:1;min-width:0;padding:0 3px;height:40px;font-size:clamp(11px,3vw,13px)}
+ #beat:not(.simple) #complexity button{padding-inline:9px}
+ #beat #toVisual{font-size:12px;padding-inline:5px}
+ #beat #toVisual svg{display:none}
+ #beat:not(.simple) .tools{margin:10px 0 8px}
+}
+
+/* Activity remains visible when its editor is closed. */
+#beat:has(#autoBtn.enabled,#sceneBtn.enabled,#effects button[aria-pressed=true]) [data-space=perform]:after,
+#beat:has(#rumBtn.enabled,#kickBtn.enabled) [data-space=sound]:after,
+#beat:has(#evolve[aria-pressed=true],#dnaBtn.enabled) [data-space=pattern]:after{content:'';position:absolute;right:9%;top:19%;width:5px;height:5px;border-radius:50%;background:#ff895d}
+#beat .deck-tabs button svg{flex-shrink:0}
+#beat .deck-tabs button:focus-visible{outline-offset:-3px}
+#beat #units .unitButtons button:focus-visible{outline-offset:-2px}
+#beat #units .unitButtons button{white-space:nowrap}
+#beat #units .unitButtons button[aria-pressed=true]:hover{background:#40413e}
+@media(max-width:370px){
+ #beat #units .unitButtons button{padding-inline:1px}
+ #beat #units .unitButtons button[data-tool=dna]{flex:1.28}
+ #beat #units .unitButtons button[data-tool=generate]{flex:1.17}
+}
+
+#beat[data-mode=auto] #perform .rolls,#beat[data-mode=auto] #keyGuide{display:none}
+#beat:not(.simple)[data-mode=auto] #perform:not([hidden]){grid-template-columns:1fr}
+#beat[data-mode=auto] #xy{min-height:110px}
+#beat[data-mode=auto] #perform{margin-bottom:10px}
+#beat[data-mode=auto] #xy:focus-visible{outline:2px solid white}

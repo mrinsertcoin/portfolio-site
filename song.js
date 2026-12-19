@@ -122,6 +122,11 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
    ok(range(p.transpose??0,-12,12));
    if(p.sampleTuning)ok(arr(p.sampleTuning,4)&&p.sampleTuning.every(x=>range(x,-12,12)));
    if(p.motion)ok(Array.isArray(p.motion.frames)&&[16,32,64].includes(p.motion.frames.length)&&p.motion.frames.every(frame));
+   if(p.jungle){
+    const j=p.jungle;
+    ok(integer(j.root,48,71)&&integer(j.scale,0,3)&&integer(j.seed,0,65535)&&integer(j.preset,0,4));
+    ok(typeof j.on==='boolean'&&typeof j.evolve==='boolean'&&['x','y','flute','breath','calls','drums','tune','seeds','mist','level'].every(k=>range(j[k],0,100)))
+   }
    if(p.exo){
     const e=p.exo;
     ok(integer(e.root,33,60)&&integer(e.chord,0,3)&&integer(e.preset,0,4)&&range(e.x,-1,1)&&range(e.y,-1,1)&&Math.hypot(e.x,e.y)<=1.00001);

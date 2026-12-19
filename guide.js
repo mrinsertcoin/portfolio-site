@@ -2,7 +2,24 @@
 'use strict';
 const $=id=>document.getElementById(id),deck=$('beat'),toggle=$('guideToggle'),card=$('guideCard');
 const topics={
- engines:'Explore playable sound engines. Exosphere creates sustained textures that can float over a beat.',
+ jng:'Build a rainforest groove from breathy flutes, hand drums and seed shakers.',
+ jngOrb:'Tap or drag to play. Move right for more drum hits, up for higher flutes. Use arrows to move or Home to center.',
+ jngGenerate:'Generate a new motif, rhythm and mix. Level stays fixed. During playback this enables Layer. Undo restores the previous sound.',
+ jngPreset:'Audition one of four starting grooves. Custom means you have generated or edited a sound.',
+ jngListen:'Preview Jungle alone at the current tempo and swing. Stop or leave the panel to end the preview.',
+ jngLayer:'Add Jungle to the beat and its recordings. Exosphere can play alongside it.',
+ jngEvolve:'Play an eight-bar cycle with answering flutes and drum fills. Turn off to repeat the opening bar.',
+ jngRoot:'Set the flute tonic. Start with the same note as your bass.',
+ jngChord:'Pick the flute scale. Phrygian puts a tense half-step just above the root.',
+ jngFlute:'Set flute volume independently of the percussion.',
+ jngBreath:'Blend turbulent air into each flute note and its attack.',
+ jngCalls:'Adjust the number of flute phrases and replies. Zero silences new calls.',
+ jngDrums:'Set the level of all three hand drums.',
+ jngTune:'Raise or lower the pitch of all three drums together.',
+ jngSeeds:'Blend in a dry stereo seed shaker that follows the groove.',
+ jngMist:'Send the instruments into a dark, spacious stereo reverb.',
+ jngLevel:'Mix the complete Jungle layer against the studio beat.',
+ engines:'Layer Exosphere and Jungle independently or together over the beat.',
  exo:'Layer a continuously evolving five-voice synth over a loop.',
  exoOrb:'Tap or drag to play. Move right for metallic overtones and up for brightness. Arrow keys move the point, Home centers it. Manual movement pauses Orbit.',
  exoGenerate:'Create and audition a random patch. Keeps Level steady and turns Orbit on. During playback this enables Layer. Undo brings the previous patch back.',
@@ -226,7 +243,7 @@ function describe(el){
  return knobs[el.getAttribute('aria-label')]||'Inspect the current studio setting. Close Help to edit it.'
 }
 const selector='button,select,input,a,canvas,#xy,#autoGraph,#monitor,#takeInfo,#songTime,#draftState,#position,#soundNote,#editBar,#fromDNA';
-const names={exoOrb:'Exosphere',scope:'Stereo waveform',monitor:'Peak output',autoGraph:'Automation graph',kickTrace:'Kick shape',xy:'Filter and reverb',songTime:'Song duration',takeInfo:'Recording',draftState:'Autosave',position:'Playhead',soundNote:'Selected voice',editBar:'Pattern',fromDNA:'Source groove'};
+const names={jngOrb:'Rainforest',exoOrb:'Exosphere',scope:'Stereo waveform',monitor:'Peak output',autoGraph:'Automation graph',kickTrace:'Kick shape',xy:'Filter and reverb',songTime:'Song duration',takeInfo:'Recording',draftState:'Autosave',position:'Playhead',soundNote:'Selected voice',editBar:'Pattern',fromDNA:'Source groove'};
 let active=false,selected,savedTitle='';
 function target(e){
  const el=e.target.closest(selector)||e.target.closest('label')?.querySelector('input');

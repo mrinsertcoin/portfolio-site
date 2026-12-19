@@ -32,11 +32,12 @@ function factory(id){
 }
 function save(){
  if(origin)return;
- library.patches[library.selected]=s;
+ if(sceneName)library.draft={name:sceneName,patch:s};
+ else{delete library.draft;library.patches[library.selected]=s}
  try{localStorage.setItem(key,JSON.stringify(library))}catch{}
 }
 function snapshot(){
- history.push(clone(s));if(history.length>50)history.shift();$('undo').disabled=false
+ history.push({patch:clone(s),name:sceneName,slot:playingSlot,live:baseMotion||readMotion()});if(history.length>50)history.shift();$('undo').disabled=false
 }
 function button(parent,label,fn){
  const b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.append(b);return b
@@ -118,6 +119,7 @@ function showPage(n){
  $('position').textContent='AB'[page]+' · 01'
 }
 function sync(){
+ showKick();showMotion();
  tracks.forEach(({pads,select,solo,mute,name,knobs,track},r)=>{
   const t=s.tracks[r];select.selectedIndex=t.voice;name.textContent=select.value;
   mute.ariaPressed=String(t.mute);solo.ariaPressed=String(t.solo);
@@ -141,16 +143,20 @@ $('brush').children[1].click();
 $('mixToggle').onclick=()=>{
  $('mixer').hidden=!$('mixer').hidden;$('mixToggle').setAttribute('aria-expanded',String(!$('mixer').hidden))
 };
-$('undo').onclick=()=>{if(history.length){s=history.pop();sync();message('Undid the last edit.')}};
-$('reset').onclick=()=>{snapshot();evolving=false;releaseRoll();endBuild();setXY(1,0);s=factory(library.selected);page=0;fx.forEach(b=>b.ariaPressed="false");applyFX();sync()};
+$('undo').onclick=()=>{if(history.length){resetPerformance();const before=history.pop();s=before.patch;playingSlot=before.slot;setSceneName(before.name);applyMotion(before.live);showSlots();sync();message('Undid the last edit.')}};
+$('reset').onclick=()=>{snapshot();resetPerformance();evolving=false;releaseRoll();endBuild();setXY(1,0);s=factory(library.selected);page=0;fx.forEach(b=>b.ariaPressed="false");applyFX();sync()};
 $('preset').selectedIndex=library.selected;
 $('preset').onchange=()=>{
+ const index=$('preset').selectedIndex;
+ resetPerformance();
+ setSceneName('');$('preset').selectedIndex=index;
  evolving=false;barsPlayed=0;
  origin=null;dna.value=0;
  library.selected=$('preset').selectedIndex;history=[];page=0;
  s=library.patches[library.selected]||factory(library.selected);sync()
 };
 const deck=$('beat'),tabs=[...deck.querySelectorAll('[data-view]')],rolls=[...$('repeatKeys').children];
+let motionDials=[];
 let evolving=false,barsPlayed=0,build=-1,xyX=1,xyY=0,toneFX,room,highFX,roller,holding=-1,holdStart=0;
 let family=0;
 const familySelect=$('instrument');
@@ -400,14 +406,15 @@ function liveChain(context,limiter){
   if(holding>=0)roller.port.postMessage(240/s.tempo/(2<<holding))
  }).catch(()=>{roller=null})
 }
-function setXY(x,y){
+function setXY(x,y,at=audio?.currentTime){
  xyX=Math.min(1,Math.max(0,x));xyY=Math.min(1,Math.max(0,y));
  const hz=140*Math.pow(140,xyX),pad=$('xy');
  pad.style.setProperty('--x',xyX*100+'%');pad.style.setProperty('--y',(1-xyY)*100+'%');
  $('xyValue').value=(hz>1000?(hz/1000).toFixed(1)+' kHz':Math.round(hz)+' Hz')+' / '+Math.round(xyY*100)+'%';
+ motionDials.forEach(d=>d.sync());
  if(audio&&toneFX){
-  toneFX.frequency.setTargetAtTime(hz,audio.currentTime,.014);
-  room.gain.setTargetAtTime(xyY*1.45,audio.currentTime,.02)
+  toneFX.frequency.setTargetAtTime(hz,at,.014);
+  room.gain.setTargetAtTime(xyY*1.45,at,.02)
  }
 }
 function gesture(e){
@@ -535,13 +542,17 @@ dna.oninput=blend;
 target.onchange=()=>{if(origin)blend()};
 $('cancelDNA').onclick=()=>endDNA(false);
 $('keepDNA').onclick=()=>endDNA(true);
-for(const id of ['dna','rum'])$(id+'Btn').onclick=()=>{
+for(const id of ['dna','rum','scene','auto','kick'])$(id+'Btn').onclick=()=>{
  const panel=$(id+'Panel'),opening=panel.hidden;
- if(!opening&&origin)endDNA(false);
- for(const other of ['dna','rum']){
+ if(origin)endDNA(false);
+ if(opening&&id==='dna'){queued=-1;releaseMotion();showSlots();showMotion()}
+ for(const other of ['dna','rum','scene','auto','kick']){
   $(other+'Panel').hidden=!(other===id&&opening);
   $(other+'Btn').setAttribute('aria-expanded',String(other===id&&opening))
  }
+ if(opening&&id==='kick')showKick();
+ if(opening&&id==='scene'){confirmSlot=-1;action='';showSlots()}
+ if(opening&&id==='auto')showMotion()
 };
 const bins=new Uint8Array(2048);
 window.loopSignal=()=>{
@@ -564,7 +575,177 @@ $('toVisual').onclick=async()=>{
  document.dispatchEvent(new Event('lfvisual'))
 };
 
-$('preset').onchange();
+// Kick synthesis. Render a mono voice once per setting, then tune it like a bank sample.
+const recipes=[[42,99,44,620,19,24],[51,171,31,380,58,50],[55,130,20,280,42,37],[45,224,55,480,88,84]];
+const design=()=>s.kick?.values||recipes[0];
+let kickBuffer,kickKey;
+function printKick(rate,p){
+ const [fund,sweep,fall,tail,click,drive]=p;
+ const pcm=new Float32Array(Math.round(rate*tail/1000));
+ let phase=0;
+ for(let i=0;i<pcm.length;i++){
+  const t=i/rate,u=i/pcm.length;
+  phase+=2*Math.PI*(fund+sweep*Math.exp(-3500*t/fall))/rate;
+  const body=Math.sin(phase)+.17*Math.sin(2*phase)*Math.exp(-14*t);
+  const attack=Math.sin(2*Math.PI*(2800*t-9500*t*t))*Math.exp(-310*t)*click*.009;
+  const env=Math.min(1,t*1200)*Math.exp(-3.9*u)*Math.min(1,(1-u)*30);
+  pcm[i]=.82*Math.tanh((body+attack)*(1.12+drive*.042)*env)
+ }
+ return pcm
+}
+function customKick(){
+ const key=design().join()+':'+audio.sampleRate;
+ if(key!==kickKey){
+  const pcm=printKick(audio.sampleRate,design());
+  kickBuffer=audio.createBuffer(1,pcm.length,audio.sampleRate);kickBuffer.copyToChannel(pcm,0);kickKey=key
+ }
+ return kickBuffer
+}
+const designControls=[['Sub',32,80,' Hz'],['Sweep',0,300,' Hz'],['Fall',6,100,' ms'],['Tail',100,950,' ms'],['Punch',0,100,'%'],['Drive',0,100,'%']].map(([label,lo,hi,unit],i)=>
+ range($('kickDials'),label,lo,hi,unit,()=>design()[i],v=>{
+  const values=design().slice();values[i]=v;s.kick={on:true,values};showKick()
+ }));
+function showKick(){
+ const enabled=!!s.kick?.on;
+ $('kickPower').ariaPressed=String(enabled);$('kickPower').textContent=enabled?'On':'Off';
+ $('kickBtn').classList.toggle('enabled',enabled);
+ const recipe=recipes.findIndex(p=>p.join()===design().join());
+ $('kickType').selectedIndex=recipe<0?4:recipe;
+ designControls.forEach(k=>k.sync());
+ if($('kickPanel').hidden)return;
+ const ctx=$('kickTrace').getContext('2d'),pcm=printKick(12000,design());
+ ctx.clearRect(0,0,1000,84);ctx.beginPath();
+ for(let i=0;i<pcm.length;i+=2)ctx.lineTo(i/11.4,42-pcm[i]*47);
+ ctx.lineTo(1000,42);ctx.strokeStyle=enabled?'#ff7848':'#adaeac';ctx.lineWidth=2;ctx.stroke()
+}
+$('kickPower').onclick=()=>{snapshot();s.kick={on:!s.kick?.on,values:design().slice()};showKick();save()};
+$('kickType').onchange=()=>{snapshot();s.kick={on:true,values:recipes[$('kickType').selectedIndex].slice()};showKick();save();if(!timer)$('hearKick').click()};
+$('hearKick').onclick=()=>{init();wake(2);hit(0,0,audio.currentTime+.01,0,3,1,true,null,true)};
+
+// Automation records independent performance controls, leaving the pattern's mix intact.
+let writing=null,baseMotion=null,autoIndex=0;
+const readMotion=()=>[xyX,xyY,...fx.map((_,i)=>on(i))];
+motionDials=['Filter','Reverb'].map((name,i)=>{
+ const knob=range($('motionDials'),name,0,100,'%',()=>Math.round((i?xyY:xyX)*100),v=>i?setXY(xyX,v/100):setXY(v/100,xyY));
+ knob.input.oninput=()=>{const v=knob.input.value/100;i?setXY(xyX,v):setXY(v,xyY)};
+ knob.input.onchange=null;return knob
+});
+function applyMotion(frame,at){
+ if(audio&&!at)for(const param of [toneFX.frequency,room.gain,cut.frequency,sendFX.gain,clean.gain,driven.gain])param.cancelScheduledValues(audio.currentTime);
+ setXY(frame[0],frame[1],at);
+ fx.forEach((b,i)=>b.ariaPressed=String(frame[i+2]));applyFX(at)
+}
+function releaseMotion(){
+ if(baseMotion)applyMotion(baseMotion);
+ baseMotion=null;autoIndex=0;writing=null;
+ $('autoGraph').querySelector('.now')?.classList.remove('now')
+}
+function graphPoint(i,frame){
+ const el=$('autoGraph').children[i];if(!el)return;
+ el.style.setProperty('--f',frame[0]*100+'%');el.style.setProperty('--r',frame[1]*100+'%');
+ el.style.borderTop=frame.slice(2).some(Boolean)?'3px solid #fff':'none'
+}
+function showMotion(){
+ const sequence=s.motion?.frames,enabled=!!s.motion?.enabled;
+ $('autoBtn').classList.toggle('enabled',!!writing||enabled);
+ $('cycle').disabled=!!writing;
+ $('writeAuto').textContent=writing?'Cancel':sequence?'Rewrite':'Write';
+ $('readAuto').disabled=$('clearAuto').disabled=!sequence||!!writing;
+ $('readAuto').textContent=enabled?'Bypass':'Enable';
+ const count=writing?.length||sequence?.length||+$('cycle').value;
+ $('autoGraph').innerHTML='<i><\/i>'.repeat(count);
+ (writing?.frames||sequence||[]).forEach((frame,i)=>graphPoint(i,frame));
+ motionDials.forEach(d=>d.sync());
+ $('autoMsg').textContent=writing?'Armed for the next bar. Move Filter, Reverb or Live FX.':sequence?
+  (enabled?'Looping':'Bypassed')+' · '+count/16+' bar'+(count===16?'':'s')+' · Write again to replace. Undo restores the previous take.':
+  'Press Write, then move Filter, Reverb or the Perform pad. Live FX toggles are captured too.'
+}
+$('cycle').onchange=showMotion;
+$('writeAuto').onclick=()=>{
+ if(writing){releaseMotion();showMotion();return}
+ releaseMotion();baseMotion=readMotion();writing={length:+$('cycle').value,frames:[],started:false};showMotion();
+ if(!timer)$('play').click()
+};
+$('readAuto').onclick=()=>{releaseMotion();snapshot();s.motion.enabled=!s.motion.enabled;save();showMotion()};
+$('clearAuto').onclick=()=>{releaseMotion();snapshot();delete s.motion;save();showMotion()};
+function motionStep(col,time){
+ let i;
+ if(writing){
+  if(!writing.started&&col!==0)return;
+  writing.started=true;i=writing.frames.length;
+  const frame=readMotion();writing.frames.push(frame);graphPoint(i,frame);
+  if(i%16===0)$('autoMsg').textContent='Writing bar '+(1+i/16)+' of '+writing.length/16+' · Move Filter, Reverb or Live FX';
+  if(i+1===writing.length){
+   snapshot();s.motion={enabled:true,frames:writing.frames};writing=null;autoIndex=0;save();showMotion()
+  }
+ }else if(s.motion?.enabled){
+  if(!baseMotion&&col!==0)return;
+  baseMotion??=readMotion();i=autoIndex++%s.motion.frames.length;
+  applyMotion(s.motion.frames[i],time)
+ }else return;
+ const graph=$('autoGraph');graph.querySelector('.now')?.classList.remove('now');graph.children[i]?.classList.add('now')
+}
+
+// Slots are immutable snapshots until explicitly overwritten.
+let sceneName='';
+function setSceneName(name){
+ sceneName=name;
+ const menu=$('preset');
+ if(menu.options.length>kits.length)menu.remove(kits.length);
+ if(name){
+  const option=new Option(name,name);option.disabled=true;menu.add(option);menu.selectedIndex=kits.length
+ }else menu.selectedIndex=library.selected
+}
+let slots=Array(8).fill(null),queued=-1,playingSlot=-1,action='',confirmSlot=-1;
+try{const data=JSON.parse(localStorage.getItem('lf-scenes-1'));if(data?.length===8)slots=data}catch{}
+const sceneButtons=slots.map((_,i)=>button($('scenePads'),'',()=>useSlot(i)));
+function showSlots(msg){
+ $('storeScene').ariaPressed=String(action==='store');$('deleteScene').ariaPressed=String(action==='clear');
+ $('sceneBtn').classList.toggle('enabled',queued>=0||playingSlot>=0);
+ sceneButtons.forEach((btn,i)=>{
+  const slot=slots[i];
+  btn.ariaPressed=String(i===playingSlot);btn.classList.toggle('queued',i===queued);
+  btn.innerHTML='<span></span><i></i><b></b>';
+  btn.firstChild.textContent='0'+(i+1)+(queued===i?' ↗':playingSlot===i?' ▶':'');
+  btn.lastChild.textContent=confirmSlot===i?'Confirm':slot?.name||'+ Save';
+  btn.setAttribute('aria-label','Scene '+(i+1)+' '+btn.lastChild.textContent);
+  if(slot)for(let k=0;k<16;k++){
+   const h=slot.patch.notes[0].reduce((n,row)=>n+row[k],0);
+   const dot=document.createElement('span');dot.style.height=Math.min(100,h*10)+'%';btn.children[1].append(dot)
+  }
+ });
+ if(msg)$('sceneMsg').textContent=msg
+}
+function launch(i){
+ const slot=slots[i];queued=-1;
+ snapshot();releaseMotion();playingSlot=i;setSceneName('Scene '+(i+1)+' · '+slot.name);evolving=false;barsPlayed=0;
+ s={...clone(slot.patch),tempo:s.tempo,vol:s.vol};page=0;step=0;
+ applyMotion(slot.live);sync();showSlots('Scene '+(i+1)+' · '+slot.name+' · Tempo and volume held.')
+}
+function useSlot(i){
+ if(action||!slots[i]){
+  if(action==='clear'&&!slots[i])return showSlots('This slot is empty.');
+  if(slots[i]&&confirmSlot!==i){confirmSlot=i;return showSlots('Tap again to '+(action==='clear'?'clear':'replace')+' scene '+(i+1)+'.')}
+  const clear=action==='clear';
+  slots[i]=clear?null:{name:sceneName?sceneName.split(' · ').pop():$('preset').value,patch:clone(s),live:baseMotion||readMotion()};
+  if(queued===i)queued=-1;if(playingSlot===i)playingSlot=-1;
+  action='';confirmSlot=-1;
+  try{localStorage.setItem('lf-scenes-1',JSON.stringify(slots))}catch{return showSlots('Storage unavailable. Changes last only until reload.')}
+  return showSlots('Scene '+(i+1)+(clear?' cleared.':' saved. Tap to launch.'))
+ }
+ if(!timer)return launch(i);
+ queued=queued===i?-1:i;showSlots(queued<0?'Launch cancelled.':'Scene '+(i+1)+' on the next bar. Tap again to cancel.')
+}
+for(const [id,value] of [['storeScene','store'],['deleteScene','clear']])$(id).onclick=()=>{
+ action=action===value?'':value;confirmSlot=-1;showSlots(action?'Choose a scene to '+action+'.':'Tap a scene to launch.')
+};
+function resetPerformance(){
+ releaseMotion();queued=playingSlot=confirmSlot=-1;action='';showSlots('Tap an empty slot to save. Tap a saved slot to launch.')
+}
+
+if(library.draft){
+ setSceneName(library.draft.name);s=library.draft.patch;showSlots();sync()
+}else $('preset').onchange();
 function mix(){
  if(!audio)return;
  adjustRum();
@@ -617,7 +798,7 @@ function audition(r,i,v){
  if(paint)paint.previewed=true;
  init();wake(2.5);hit(r,s.tracks[r].voice,audio.currentTime+.012,i,v,1,false,degreeAt(r,page,i))
 }
-function hit(r,v,t,i,velocity,levelScale=1,preview=false,degree=null){
+function hit(r,v,t,i,velocity,levelScale=1,preview=false,degree=null,forceKick=false){
  const accent=levelScale*[0,.36,.78,1][velocity]*(r===0?1:i%4===0?1:i%2?.83:.94);
  const output=preview?filter:channels[r].bus,pitch=pitchFor(r,degree);
  if(r===0&&timer&&!preview){
@@ -625,9 +806,10 @@ function hit(r,v,t,i,velocity,levelScale=1,preview=false,degree=null){
   const duck=channels[5].bus.gain;
   duck.cancelScheduledValues(t);duck.setTargetAtTime(v>=4?.19:.32,t,.002);duck.setTargetAtTime(1,t+.027,v>=4?.057:.032)
  }
- if(v>=4){
+ const designed=r===0&&(forceKick||s.kick?.on);
+ if(v>=4||designed){
   const src=audio.createBufferSource(),amp=audio.createGain(),ch=channels[r];
-  src.buffer=voiceBank.sample(audio,r,v-4);
+  src.buffer=designed?customKick():voiceBank.sample(audio,r,v-4);
   src.playbackRate.value=pitch*(degree!==null?1:r===1&&i%3===2?1.12246:r===5&&v===7&&i>=8?.8909:1);
   amp.gain.value=accent*(preview?.75:1);
   const slot=preview?'preview':'last';
@@ -715,12 +897,12 @@ function buildFX(limiter){
  hp.connect(fb).connect(repeat);
  cut.connect(gate);liveChain(audio,limiter)
 }
-function applyFX(){
+function applyFX(at=audio?.currentTime){
  if(!audio)return;
- const smooth=(param,v)=>param.setTargetAtTime(v,audio.currentTime,.012);
+ const smooth=(param,v)=>param.setTargetAtTime(v,at,.012);
  smooth(cut.frequency,on(0)?290:12);smooth(sendFX.gain,on(1)?.56:0);
  smooth(clean.gain,on(2)?0:1);smooth(driven.gain,on(2)?1:0);
- if(!on(3)){gate.gain.cancelScheduledValues(audio.currentTime);smooth(gate.gain,1)}
+ if(!on(3)){gate.gain.cancelScheduledValues(at);smooth(gate.gain,1)}
 }
 function chop(t,dt){
  const gain=gate.gain;
@@ -916,9 +1098,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)review.paus
 function tick(){
  if(next<audio.currentTime)next=audio.currentTime+.005;
  while(next<audio.currentTime+.075){
+  if(step%16===0&&queued>=0&&!paint&&!stroke&&!origin)launch(queued);
   const col=step%16,id=run,bar=s.mode===2?Math.floor(step/16):s.mode;
   const dt=15/s.tempo*(1+(col%2?-1:1)*s.swing/100);
-  recordStep(col,next,dt);
+  motionStep(col,next);recordStep(col,next,dt);
   if(col===0)evolveBar();
   buildStep(next,dt);
   if(on(3))chop(next,dt);
@@ -947,6 +1130,8 @@ function tick(){
 }
 function stop(){
  finishCapture();
+ if(queued>=0){queued=-1;showSlots('Launch cancelled.')}
+ releaseMotion();showMotion();
  releaseRoll();endBuild();rum=null;roller=null;barsPlayed=0;clearInterval(timer);timer=null;run++;$('play').textContent='▶ Play';
  document.querySelectorAll('#grid .now').forEach(p=>p.classList.remove('now'));
  cancelAnimationFrame(raf);until=0;display();

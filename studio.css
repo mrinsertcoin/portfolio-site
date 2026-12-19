@@ -313,3 +313,50 @@ html.deck-open{overflow:hidden}
  #beat #units svg{width:19px}
 }
 @media(max-width:420px){#beat #units .unitButtons button{flex-direction:column;height:57px;gap:3px;font-size:12px}}
+
+/* Studio views and stereo recorder */
+#beat #complexity{margin-bottom:10px}
+#beat #complexity button{padding:0 12px;height:34px;border-radius:5px;font-size:13px}
+#beat #complexity button[aria-pressed=true]{color:#141414;background:var(--hot);font-weight:bold}
+#beat .deck-tabs{margin-right:auto}
+#beat #stepHint{display:none}
+#beat.simple :is(.deck-tabs,#mixToggle,#mixer,#brush,#effects,#oneshots,#bank,#generate,#perform,#notes,#keyGuide),
+#beat.simple:not(.blending) #units,#beat.simple .mix label:nth-child(n+2):nth-child(-n+4){display:none}
+#beat.simple #stepHint{display:block;color:#b9bbb6;font:13px Arial}
+#beat.simple #position{margin-left:auto}
+#beat.simple .mix label{flex:1}
+#beat.simple #rack{margin-bottom:0}
+#beat.simple.blending #units .unitButtons,#beat.simple.blending #rumPanel{display:none}
+#beat.simple.blending #dnaPanel{display:block}
+#beat #recorder,#beat #take:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#beat #recorder{margin:0 0 15px}
+#beat.simple #recorder{border-bottom:1px solid var(--edge);padding-bottom:15px;margin-bottom:0}
+#beat #recorder :is(button,select,a){display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;border-radius:6px;border:1px solid #444542;background:#242523;color:#ebece8;padding:0 13px;font:13px Arial;width:auto;text-decoration:none}
+#beat #capture:before{content:'';border-radius:50%;width:10px;height:10px;background:#ff604b}
+#beat #capture[aria-pressed=true]{border-color:#ff604b;background:#401d16}
+#beat #capture[aria-pressed=true]:before{border-radius:2px}
+#beat #recorder a,#beat #recorder :is(a,button):hover{border-color:var(--hot);color:var(--hot)}
+#beat #take{margin-left:auto}
+#takeInfo{font:12px monospace;color:#c2c2bc;font-variant-numeric:tabular-nums}
+#beat #capture[aria-pressed=true]~#takeInfo{color:#ff996d}
+@media(max-width:970px){
+ #beat .deck-top{flex-wrap:wrap;row-gap:0}
+ #beat .deck-tabs{order:3;flex:0 0 100%;justify-content:space-between}
+ #beat .deck-tabs button{padding-inline:1vw}
+ #beat.simple #undo{margin-left:auto}
+}
+@media(max-width:680px){
+ #beat #recorder{gap:6px}
+ #beat #recorder :is(button,select,a){padding:0 9px;font-size:12px;min-width:0}
+ #beat #take:not([hidden]){width:100%;margin-top:3px}
+ #beat #take>*{flex:1}
+ #beat #stepHint{font-size:11px;line-height:1.3}
+ #beat.simple #position{display:none}
+ #beat.simple .tools{justify-content:space-between;gap:10px}
+ #beat.simple #stepHint{max-width:130px;text-align:right;font-size:12px}
+ #beat.simple #preset{flex:1;min-width:0;width:0}
+ #beat.simple #undo{display:block}
+ #beat #lengthBars{max-width:100px}
+ #takeInfo{font-size:11px}
+ #beat .deck-tabs button{padding-inline:0}
+}

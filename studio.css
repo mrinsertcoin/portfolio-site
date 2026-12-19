@@ -545,3 +545,30 @@ html.deck-open{overflow:hidden}
  #beat #units .songLine #partName{min-width:90px}
  #beat #units .songLine #partLength{max-width:84px}
 }
+
+/* Context help sits opposite the inspected control, including in fullscreen. */
+#beat #guideToggle{margin-left:auto;display:inline-flex;align-items:center;gap:6px;color:#ddd}
+#beat #guideToggle b{display:grid;place-items:center;width:20px;height:20px;font:bold 13px Arial;border:1px solid currentColor;border-radius:50%}
+#beat #guideToggle[aria-pressed=true],#beat #guideToggle:hover{color:#ff976e}
+#beat #toVisual{margin-left:0}
+#beat #guideCard[hidden]{display:none}
+#beat #guideCard{position:fixed;z-index:200;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:flex-start;justify-content:space-between;gap:14px;width:min(510px,94vw);padding:16px 14px 16px 20px;background:#1a1b1afc;border:1px solid #986148;border-radius:13px;box-shadow:0 12px 50px #0007;color:white;text-align:left;overflow-wrap:anywhere;pointer-events:none}
+#beat #guideCard.above{top:max(15px,env(safe-area-inset-top));bottom:auto}
+#beat #guideCard strong{font:600 15px Arial;color:#ff996e}
+#beat #guideCard p{margin:5px 0 0;font:14px/1.48 Arial;color:#ecebe8;text-transform:none;letter-spacing:normal}
+#beat #guideClose{flex:0 0 36px;background:#292928;border-radius:50%;border:1px solid #555;font-size:21px;pointer-events:auto}
+#beat.guiding :is(button,select,input:not([hidden]),a,canvas,#xy,#autoGraph,#monitor):not(#guideToggle,#guideClose){outline:1px solid #ff9a655e;outline-offset:1px;box-shadow:0 0 9px #ff712221;cursor:help;touch-action:pan-y}
+#beat.guiding :is(.pad,#noteRoll button){outline-offset:-1px;box-shadow:none}
+#beat.guiding :is([data-space],[data-tool],#complexity button){cursor:pointer}
+#beat.guiding .inspected.inspected{outline:2px solid #ffad76!important;outline-offset:1px!important;box-shadow:0 0 14px #ff77297d!important}
+#beat.guiding :is(#songStrip,#scenePads) button{touch-action:pan-x pan-y}
+@media(max-width:680px){
+ #beat #guideToggle span{display:none}
+ #beat #guideToggle{padding-inline:6px;min-width:32px}
+ #beat #guideCard{padding:12px 10px 12px 14px;gap:6px}
+ #beat #guideCard p{font-size:13px}
+}
+@media(max-width:365px){
+ #beat:not(.simple) #complexity button{padding-inline:5px}
+ #beat #toVisual{font-size:11px;padding-inline:1px}
+}

@@ -807,12 +807,20 @@ function init(){
  if(!audio){
   audio=new AudioContext();
   master=audio.createGain();master.gain.value=s.vol/100;
-  const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-6;limiter.knee.value=6;limiter.ratio.value=10;limiter.attack.value=.002;limiter.release.value=.105;
+  const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-6;limiter.knee.value=6;limiter.ratio.value=10;limiter.attack.value=.004;limiter.release.value=.083;
   filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=160*Math.pow(125,s.tone/100);filter.Q.value=.4;
   scope=audio.createAnalyser();scope.fftSize=4096;
   buildFX(limiter);const safety=audio.createWaveShaper();
-  safety.curve=Float32Array.from({length:4097},(_,i)=>{const a=i/2048-1;return Math.abs(a)<.8?a:Math.sign(a)*(.8+.16*Math.tanh((Math.abs(a)-.8)/.16))});
-  limiter.connect(master).connect(safety).connect(scope).connect(audio.destination);
+  // Leave 6 dB of input room before the shaper's built-in input clamp.
+  const headroom=audio.createGain();headroom.gain.value=.5;
+  safety.oversample='2x';
+  safety.curve=Float32Array.from({length:8193},(_,i)=>{
+   const a=i/2048-2;
+   return Math.abs(a)<.8?a:Math.sign(a)*(.8+.15*Math.tanh((Math.abs(a)-.8)/.15))
+  });
+  limiter.connect(master).connect(headroom).connect(safety).connect(scope).connect(audio.destination);
+  const split=audio.createChannelSplitter(2);scope.connect(split);
+  meters=[0,1].map(i=>{const meter=audio.createAnalyser();meter.fftSize=4096;split.connect(meter,i);return meter});
   delay=audio.createDelay(1);delay.delayTime.value=45/s.tempo;
   const low=audio.createBiquadFilter(),high=audio.createBiquadFilter(),feedback=audio.createGain(),pan=audio.createStereoPanner();
   high.type='highpass';high.frequency.value=320;low.frequency.value=3800;feedback.gain.value=.36;pan.pan.value=-.25;
@@ -821,7 +829,12 @@ function init(){
   channels=s.tracks.map((t,r)=>{
    const level=audio.createGain(),pan=audio.createStereoPanner(),send=audio.createGain(),bus=audio.createGain();
    level.gain.value=audible(r)?t.level/100:0;pan.pan.value=t.pan/100;send.gain.value=t.send/100;
-   bus.connect(level).connect(pan);pan.connect(filter);pan.connect(send).connect(delay);
+   // Remove low-frequency spill from hats and upper percussion before sends.
+   if(r===2||r===3||r===4){
+    const hp=audio.createBiquadFilter();hp.type='highpass';hp.Q.value=.707;
+    hp.frequency.value=r===3?240:r===2?65:55;bus.connect(hp).connect(level)
+   }else bus.connect(level);
+   level.connect(pan);pan.connect(filter);pan.connect(send).connect(delay);
    return {level,pan,send,bus}
   });
   adjustRum();
@@ -846,8 +859,9 @@ function hit(r,v,t,i,velocity,levelScale=1,preview=false,degree=null,forceKick=f
  const designed=r===0&&(forceKick||s.kick?.on);
  if(v>=4||designed){
   const src=audio.createBufferSource(),amp=audio.createGain(),ch=channels[r];
-  src.buffer=designed?customKick():voiceBank.sample(audio,r,v-4);
-  src.playbackRate.value=pitch*(degree!==null?1:r===1&&i%3===2?1.12246:r===5&&v===7&&i>=8?.8909:1);
+  const speed=pitch*(degree!==null?1:r===1&&i%3===2?1.12246:r===5&&v===7&&i>=8?.8909:1);
+  src.buffer=designed?customKick():voiceBank.sample(audio,r,v-4,speed);
+  src.playbackRate.value=speed;
   amp.gain.value=accent*(preview?.75:1);
   const slot=preview?'preview':'last';
   if(ch[slot]&&(preview||r===0||r===5)){
@@ -866,7 +880,7 @@ function hit(r,v,t,i,velocity,levelScale=1,preview=false,degree=null,forceKick=f
   else{src.type=type;src.frequency.setValueAtTime(hz,at);src.frequency.exponentialRampToValueAtTime(end,at+Math.min(.049,len*.45))}
   if(isNoise||cutoff){
    const f=audio.createBiquadFilter();f.type=isNoise?(end?'bandpass':'highpass'):'lowpass';
-   f.frequency.setValueAtTime(cutoff||hz,at);
+   f.frequency.setValueAtTime(Math.min(cutoff||hz,audio.sampleRate*.45),at);
    if(cutoff){f.Q.value=v===1&&r===5?7:1.6;f.frequency.exponentialRampToValueAtTime(145,at+len*.76)}
    src.connect(f).connect(env)
   }else src.connect(env);
@@ -893,16 +907,25 @@ function hit(r,v,t,i,velocity,levelScale=1,preview=false,degree=null,forceKick=f
   if(v===2){voice('triangle',610,500,.088,.26);voice('sine',928,916,.08,.15)}
   if(v===3){voice('noise',2100,1,.09,.38);voice('sine',1200,680,.045,.24);voice('noise',3100,1,.12,.17,.011)}
  }else if(r===3){
+  // Inharmonic metal sits under the noise, with a shorter ring on a closed hat.
+  if(v<2)for(const hz of [4363,5881,7627,9011]){
+   if(hz*pitch<audio.sampleRate*.43)voice('sine',hz,hz*.995,v?.19:.052,.012)
+  }
   voice('noise',[7800,6700,5600,8100][v],0,[.074,.27,.11,.32][v],[.19,.16,.14,.12][v],0,0,v===2?.012:.001);
   if(v===3)for(const hz of [3190,4420,6173,7350])voice('sine',hz,hz,.38,.016)
  }else if(r===4){
   const pitch=[560,880,1350,degree===null&&i%3?715:540][v];
   voice('sine',pitch*1.06,pitch,[.12,.36,.074,.2][v],.23);
   voice('sine',pitch*2.7,pitch*2.7,v===1?.25:.05,.065);
+  if(v===1){voice('sine',pitch+3,pitch+3,.44,.038);voice('sine',pitch*4.08,pitch*4.08,.14,.024)}
   if(v===3)voice('triangle',pitch*1.49,pitch*1.49,.16,.12)
  }else{
   const note=degree!==null?55:[55,55,65.41,49][Math.floor(i/4)];
-  if(v===0)voice('sine',note*1.1,note,.32,.49);
+  if(v===0){
+   voice('sine',note*1.1,note,.32,.48);
+   voice('sine',note*2.2,note*2,.24,.085);
+   voice('sine',note*3.3,note*3,.14,.035)
+  }
   if(v===1)voice('sawtooth',note*2,note*2,.235,.13,0,i%3?920:2200);
   if(v===2)for(const ratio of [1,1.1892,1.4983,1.7818])voice('sawtooth',220*ratio,220*ratio,.27,.065,0,1800);
   if(v===3)for(const detune of [.991,1.009])voice('sawtooth',note*detune,note*detune,.24,.15,0,420)
@@ -1000,7 +1023,8 @@ function trigger(i,t){
 
 // Accumulate the actual output peaks, including samples, echo tails and pad auditions.
 const screen=$('scope'),pen=screen.getContext('2d'),samples=new Float32Array(4096);
-const peaks=new Float32Array(640);
+const peaks=new Float32Array(640),rightSamples=new Float32Array(4096);
+let meters;
 let until=0,stamp=0,peakHold=0,head=0;
 function wake(seconds){
  until=Math.max(until,performance.now()+seconds*1000);
@@ -1014,13 +1038,13 @@ function display(){
   const now=audio.currentTime,dt=Math.min(.09,Math.max(0,now-stamp));
   const size=Math.floor(dt*320);
   if(size){
-   stamp=now;scope.getFloatTimeDomainData(samples);
+   stamp=now;meters[0].getFloatTimeDomainData(samples);meters[1].getFloatTimeDomainData(rightSamples);
    const length=Math.min(samples.length,Math.round(dt*audio.sampleRate));
    peakHold*=Math.exp(-dt*3);
    for(let i=0;i<size;i++){
     let max=0;
     const start=samples.length-length+Math.floor(i*length/size);
-    for(let j=start;j<samples.length-length+Math.floor((i+1)*length/size);j++)max=Math.max(max,Math.abs(samples[j]));
+    for(let j=start;j<samples.length-length+Math.floor((i+1)*length/size);j++)max=Math.max(max,Math.abs(samples[j]),Math.abs(rightSamples[j]));
     peakHold=Math.max(peakHold,max);peaks[head]=max;head=(head+1)%peaks.length
    }
   }

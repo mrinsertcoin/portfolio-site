@@ -8,13 +8,31 @@ const voiceBank=(()=>{
  ['Cowbell','Temple','Gamelan','Glass bell','Church','Kalimba'],
  ['Area 51','Warp','Sonar','Neuro','Hive','Quasar']
  ];
- const rate=44100,tau=Math.PI*2,cache=new Map();
+ const outputRate=44100,rate=outputRate*2,tau=Math.PI*2,cache=new Map();
+ // Half-band FIR. Generate nonlinear voices at twice the rate and remove
+ // the upper octave before decimation. Centre the kernel on the source frame.
+ const kernel=[];
+ for(let n=-31;n<=31;n+=2){
+  const window=.42+.5*Math.cos(Math.PI*n/32)+.08*Math.cos(2*Math.PI*n/32);
+  kernel.push([n,window*Math.sin(Math.PI*n/2)/(Math.PI*n)])
+ }
+ function decimate(x){
+  const out=new Float32Array(Math.ceil(x.length/2));
+  for(let i=0;i<out.length;i++){
+   const j=i*2;let sum=.5*x[j];
+   for(let p=0;p<kernel.length;p++){
+    const n=j+kernel[p][0];if(n>=0&&n<x.length)sum+=kernel[p][1]*x[n]
+   }
+   out[i]=sum
+  }
+  return out
+ }
  function render(r,v){
   const key=r*10+v;
   if(cache.has(key))return cache.get(key);
   let seed=1057+key;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  const x=new Float32Array(Math.ceil(rate*[.95,.7,.5,.5,1.55,.93][r]));
+  let x=new Float32Array(Math.ceil(rate*[.95,.7,.5,.5,1.55,.93][r]));
   // Each partial has independent damping, pitch fall and strike time.
   function tone(f,a,d,fall=0,speed=.02,at=0,fm=0,ratio=1){
    const start=Math.round(at*rate),end=Math.min(x.length,start+Math.ceil(8*d*rate));
@@ -29,7 +47,7 @@ const voiceBank=(()=>{
    let p=0,z=0,u=0,l=0;
    for(let j=Math.round(at*rate),n=0;j<x.length&&n<7*d*rate;j++,n++){
     const s=rand()*2-1,y=b*(s-z)+c*u-k*l;z=p;p=s;l=u;u=y;
-    x[j]+=a*y*Math.exp(-n/(d*rate))*Math.min(1,n/12)
+    x[j]+=a*y*Math.exp(-n/(d*rate))*Math.min(1,n/24)
    }
   }
   if(r===0){
@@ -40,6 +58,9 @@ const voiceBank=(()=>{
    if(v===3){tone(f,.38,.17,18,.035,.092);hiss(132,.36,.15,.07,3)}
    if(v===4)tone(65.4,.22,.11,58,.045);
    if(v===5)tone(164,.38,.023,360,.008);
+   // Short upper partial follows the pitch sweep so sub kicks translate
+   // on smaller speakers without extending the low end.
+   tone(f*4,.065,.037,bend*4,speed);
    const drive=[1.35,1.05,2.4,1.7,1.5,2][v];
    for(let j=0;j<x.length;j++)x[j]=Math.tanh(x[j]*drive)
   }else if(r===1){
@@ -69,6 +90,8 @@ const voiceBank=(()=>{
    const f=[540,440,329.63,880,220,659.25][v],d=[.061,.245,.144,.186,.33,.135][v];
    const ratios=[[1,1.486,2.99,4.46,5.3],[1,2.71,4.07,5.43,7.2],[1,1.013,2.45,3.81,5.16],[1,2.003,2.67,4.12,6.35],[1,2,2.39,3,4.02,5.23],[1,2.98,5.92,8.1]][v];
    ratios.forEach((m,j)=>tone(f*m,j?[.82,.38,.31,.16,.12][j-1]:1,d/(1+j*.31),v===0?32:0,.009));
+   // Light beating between the two resonances of a struck bell.
+   if(v>0&&v<5)tone(f+1.4+v*.39,.17,d*1.25,0,.01,.001);
    hiss(v===5?1300:3300,.32,.009)
   }else{
    // Inharmonic FM, descending chirps and beating carriers.
@@ -79,6 +102,7 @@ const voiceBank=(()=>{
    if(v===4)for(const f of [109,110,111.7])tone(f,.48,.137,52,.052,0,5.8,2.38);
    if(v===5)for(let n=0;n<5;n++)tone(220*2**(n/3),1-n*.16,.06,1030-n*156,.014,n*.044,1.7,1.61)
   }
+  x=decimate(x);
   let peak=0,last=0,y=0;
   for(let j=0;j<x.length;j++){
    y=x[j]-last+.9985*y;last=x[j];x[j]=y*Math.min(1,(x.length-j-1)/1250);peak=Math.max(peak,Math.abs(x[j]))
@@ -88,11 +112,25 @@ const voiceBank=(()=>{
   cache.set(key,x);return x
  }
  const buffers=new Map();
- function sample(ctx,r,v){
-  const key=r*10+v;
+ function sample(ctx,r,v,speed=1){
+  // Use a bounded set of prefiltered versions for upward transposition.
+  const band=Math.max(0,Math.ceil(2*Math.log2(speed*outputRate/ctx.sampleRate)));
+  const key=(r*10+v)*16+band;
   if(!buffers.has(key)){
-   const data=render(r,v),buffer=ctx.createBuffer(1,data.length,rate);
-   buffer.copyToChannel(data,0);buffers.set(key,buffer)
+   const data=render(r,v),buffer=ctx.createBuffer(1,data.length,outputRate);
+   const pcm=buffer.getChannelData(0);pcm.set(data);
+   if(band){
+    const w=tau*.425/2**(band/2),c=Math.cos(w);
+    for(const q of [.517638,.707107,1.931852]){
+     const a=Math.sin(w)/(2*q),b=(1-c)/(2*(1+a)),d=2*c/(1+a),e=(1-a)/(1+a);
+     let x1=0,x2=0,y1=0,y2=0;
+     for(let i=0;i<pcm.length;i++){
+      const x=pcm[i],y=b*(x+2*x1+x2)+d*y1-e*y2;
+      pcm[i]=y;x2=x1;x1=x;y2=y1;y1=y
+     }
+    }
+   }
+   buffers.set(key,buffer)
   }
   return buffers.get(key)
  }

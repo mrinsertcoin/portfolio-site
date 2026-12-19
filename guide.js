@@ -2,6 +2,24 @@
 'use strict';
 const $=id=>document.getElementById(id),deck=$('beat'),toggle=$('guideToggle'),card=$('guideCard');
 const topics={
+ engines:'Explore playable sound engines. Exosphere creates sustained textures that can float over a beat.',
+ exo:'Layer a continuously evolving five-voice synth over a loop.',
+ exoOrb:'Tap or drag to play. Move right for metallic overtones and up for brightness. Arrow keys move the point, Home centers it. Manual movement pauses Orbit.',
+ exoGenerate:'Create and audition a random patch. Keeps Level steady and turns Orbit on. During playback this enables Layer. Undo brings the previous patch back.',
+ exoListen:'Audition the texture alone until you stop or leave Engines. During playback use Layer instead.',
+ exoLayer:'Include this texture in playback, scenes and recordings. While stopped, Listen works independently.',
+ exoOrbit:'Move the sound automatically around your chosen point. Drag to take control again.',
+ exoRoot:'Tune the lowest voice. Try the same note as your bass or a fifth above it.',
+ exoChord:'Set the intervals between five voices. Open fifths sound spacious, Dissonant adds tension.',
+ exoPreset:'Play one of four starting sounds. Custom indicates a generated or edited patch.',
+ exoDrift:'Detune individual voices slowly for a shifting chorus.',
+ exoAir:'Blend filtered wind noise into the tonal voices.',
+ exoSpeed:'Adjust how quickly the point orbits and the voices drift and pan.',
+ exoWidth:'Spread the voices across the stereo field. Zero centers them.',
+ exoSpace:'Send more of the sound into a long stereo reverb.',
+ exoEcho:'Increase the strength and duration of the repeating echoes.',
+ exoSwell:'Set how gradually the sound fades in and out when switched.',
+ exoLevel:'Balance the entire texture against the drums and bass.',
  simple:'Start with a groove, then tap a square to add or remove a hit. Your Advanced settings keep playing.',
  advanced:'Open the full studio. Switch workspaces without losing your pattern.',
  pattern:'Program rhythms, draw notes, generate variations or blend two grooves.',
@@ -208,7 +226,7 @@ function describe(el){
  return knobs[el.getAttribute('aria-label')]||'Inspect the current studio setting. Close Help to edit it.'
 }
 const selector='button,select,input,a,canvas,#xy,#autoGraph,#monitor,#takeInfo,#songTime,#draftState,#position,#soundNote,#editBar,#fromDNA';
-const names={scope:'Stereo waveform',monitor:'Peak output',autoGraph:'Automation graph',kickTrace:'Kick shape',xy:'Filter and reverb',songTime:'Song duration',takeInfo:'Recording',draftState:'Autosave',position:'Playhead',soundNote:'Selected voice',editBar:'Pattern',fromDNA:'Source groove'};
+const names={exoOrb:'Exosphere',scope:'Stereo waveform',monitor:'Peak output',autoGraph:'Automation graph',kickTrace:'Kick shape',xy:'Filter and reverb',songTime:'Song duration',takeInfo:'Recording',draftState:'Autosave',position:'Playhead',soundNote:'Selected voice',editBar:'Pattern',fromDNA:'Source groove'};
 let active=false,selected,savedTitle='';
 function target(e){
  const el=e.target.closest(selector)||e.target.closest('label')?.querySelector('input');

@@ -122,6 +122,11 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
    ok(range(p.transpose??0,-12,12));
    if(p.sampleTuning)ok(arr(p.sampleTuning,4)&&p.sampleTuning.every(x=>range(x,-12,12)));
    if(p.motion)ok(Array.isArray(p.motion.frames)&&[16,32,64].includes(p.motion.frames.length)&&p.motion.frames.every(frame));
+   if(p.exo){
+    const e=p.exo;
+    ok(integer(e.root,33,60)&&integer(e.chord,0,3)&&integer(e.preset,0,4)&&range(e.x,-1,1)&&range(e.y,-1,1)&&Math.hypot(e.x,e.y)<=1.00001);
+    ok(typeof e.orbit==='boolean'&&typeof e.on==='boolean'&&['drift','air','speed','width','space','echo','swell','level'].every(k=>range(e[k],0,100)))
+   }
    if(p.kick)ok(arr(p.kick.values,6)&&p.kick.values.every((x,i)=>range(x,[32,0,6,100,0,0][i],[80,300,100,950,100,100][i])));
    if(p.rumble)ok(range(p.rumble.color,65,250)&&['amount','tail','grit'].every(k=>range(p.rumble[k],0,100)))
   }

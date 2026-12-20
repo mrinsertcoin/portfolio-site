@@ -2,25 +2,17 @@
 'use strict';
 const $=id=>document.getElementById(id),deck=$('beat'),toggle=$('guideToggle'),card=$('guideCard');
 const topics={
- jng:'Play a forest soundscape that moves independently of the beat.',
- jngOrb:'Drag left for Flora (pipes, wind and drones), right for Fauna (animal calls). Up brightens the wind and favors birds. Down favors howls. Arrows move, Home centers.',
- jngGenerate:'Create a new soundscape. Level stays fixed. During playback this enables Layer. Undo restores the previous sound.',
- jngPreset:'Try Ancient grove or Sunken temple for pipes, Dawn chorus for birds, or Moonlit pack for howls.',
- jngListen:'Hear only the rainforest until you stop or change panels.',
- jngLayer:'Add the forest to your loop and recordings. It can play alongside Exosphere.',
- jngEvolve:'Let the pipes move through a slow melodic phrase. Turn off to hold the root between breaths.',
- jngRoot:'Tune the bass pipes and underlying drone. Try the root of your bass line.',
- jngChord:'Select a scale for the evolving pipe melody. Phrygian has a tense half-step above the root.',
- jngPipes:'Set the volume of the deep, hollow pipes on the Flora side.',
- jngBreath:'Blend turbulent air into each long pipe note.',
- jngDrone:'Bring up the low, slowly shifting tones beneath the pipes.',
- jngWind:'Adjust the stereo wash of wind through the canopy.',
- jngBirds:'Set the level of birdsong on the Fauna side. Move up for closer, more frequent calls.',
- jngHowls:'Set the level of distant animal voices. Move down to bring them forward.',
- jngMist:'Add long stereo echoes that carry through the forest.',
- jngLevel:'Mix the complete soundscape against the rest of the studio.',
+ engines:'Play Exosphere, Abyss and Rift separately or layer them on the same beat.',
+ abyss:'Shape a choir of bass pipes. The glowing pressure rings respond to its sound.',
+ rift:'Break a source into overlapping grains and scatter them through stereo space.',
+ abyssChord:'Change the ratios between the pipes. Timber stays harmonic, Bronze adds metallic partials and Bone adds close intervals.',
+ riftChord:'Read each grain forward or backward, randomly switch directions with Scatter, or alternate them.',
+ riftRoot:'Select a built-in sound or return to your imported clip.',
+ riftImport:'Load up to the first three seconds of an audio file. The mono clip stays in this project and its exports.',
+ riftTake:'Use the first three seconds of your most recent studio WAV. Record a take before using this.',
+ riftFreeze:'Hold the current scan position while the grain cloud keeps moving. Turn off to scan again.',
  exo:'Layer a continuously evolving five-voice synth over a loop.',
- exoOrb:'Tap or drag to play. Move right for metallic overtones and up for brightness. Arrow keys move the point, Home centers it. Manual movement pauses Orbit.',
+ exoOrb:'Tap or drag to play. Assign X and Y below the display. Arrow keys move the point, Home centers it. Manual movement pauses Orbit.',
  exoGenerate:'Create and audition a random patch. Keeps Level steady and turns Orbit on. During playback this enables Layer. Undo brings the previous patch back.',
  exoListen:'Audition the texture alone until you stop or leave Engines. During playback use Layer instead.',
  exoLayer:'Include this texture in playback, scenes and recordings. While stopped, Listen works independently.',
@@ -218,7 +210,24 @@ function describe(el){
  const owner=el.parentElement.id,idx=[...el.parentElement.querySelectorAll(':scope > button')].indexOf(el);
  if(el.dataset.tool==='perform')return topics.xy;
  const key=el.dataset.space||el.dataset.tool||el.id;
+ if(el.dataset.parameter){
+  const help={
+   pressure:'Drive the pipes into saturation and open the filter.',depth:'Shift the balance toward low pipe harmonics.',mass:'Slow the response of the pipes to movement.',chamber:'Send the pipes into a long stone chamber.',fracture:'Detune the partials for a rough, unstable ensemble.',breath:'Add a stream of filtered air through the pipes.',
+   position:'Scan from the beginning of the source to the end.',density:'Set how many grains start per second.',size:'Stretch the duration of individual grains.',spray:'Scatter the grains around your scan position.',jitter:'Vary grain timing and pitch.',pitch:'Tune the grains from one octave down to one up. 50% is the original pitch.',
+   metal:'Increase metallic overtones.',light:'Open the low-pass filter to brighten the sound.',speed:'Change orbit speed and the rate of internal movement.',swell:'Control how slowly the layer fades in.',level:'Balance this instrument against the rest of the studio.',width:'Spread the sound across the stereo field.',space:'Send the sound into stereo reverb.'
+  };
+  if(help[el.dataset.parameter])return help[el.dataset.parameter]
+ }
  if(topics[key])return topics[key];
+ const part=key.match(/^(exo|abyss|rift)(.+)$/);
+ if(part){
+  const suffix=part[2];
+  if(['X','Y'].includes(suffix))return 'Assign a parameter to the '+suffix+' axis. Choosing the other axis’s parameter swaps them. The previous parameter returns as a slider.';
+  if(suffix==='Root')return 'Tune the lowest voice of the instrument.';
+  if(suffix==='Orb')return topics.exoOrb;
+  if(suffix==='Generate')return 'Create and audition a new patch. Keeps Level and axis assignments. Undo restores the previous patch.';
+  if(topics['exo'+suffix])return topics['exo'+suffix]
+ }
  if(groups[owner])return groups[owner][idx];
  if(owner==='complexity')return idx?topics.advanced:topics.simple;
  if(el.closest('.track'))return el.matches('select')?'Pick a sound for this row. Its rhythm stays in place.':'Mute or unmute this track. A solo in Mix can also silence other tracks.';
@@ -242,7 +251,7 @@ function describe(el){
  return knobs[el.getAttribute('aria-label')]||'Inspect the current studio setting. Close Help to edit it.'
 }
 const selector='button,select,input,a,canvas,#xy,#autoGraph,#monitor,#takeInfo,#songTime,#draftState,#position,#soundNote,#editBar,#fromDNA';
-const names={jngOrb:'Rainforest',exoOrb:'Exosphere',scope:'Stereo waveform',monitor:'Peak output',autoGraph:'Automation graph',kickTrace:'Kick shape',xy:'Filter and reverb',songTime:'Song duration',takeInfo:'Recording',draftState:'Autosave',position:'Playhead',soundNote:'Selected voice',editBar:'Pattern',fromDNA:'Source groove'};
+const names={abyssOrb:'Abyss',riftOrb:'Rift',exoOrb:'Exosphere',scope:'Stereo waveform',monitor:'Peak output',autoGraph:'Automation graph',kickTrace:'Kick shape',xy:'Filter and reverb',songTime:'Song duration',takeInfo:'Recording',draftState:'Autosave',position:'Playhead',soundNote:'Selected voice',editBar:'Pattern',fromDNA:'Source groove'};
 let active=false,selected,savedTitle='';
 function target(e){
  const el=e.target.closest(selector)||e.target.closest('label')?.querySelector('input');

@@ -21,7 +21,8 @@ const controls=[['tempo','Tempo',100,165,' BPM'],['swing','Swing',0,50,'%'],['to
 const lanes=['Kick','Drum','Backbeat','Hi-hat','Percussion','Bass'];
 const key='lf-studio-2',clone=x=>JSON.parse(JSON.stringify(x));
 let library={selected:0,patches:{}},s,history=[],brush=2,page=0,paint=null;
-let songRun=null,arranger,engine,jungle;
+let songRun=null,arranger;
+const instruments=new Map(),eachEngine=fn=>instruments.forEach(fn),previewing=()=>Array.from(instruments.values()).some(i=>i.audible());
 let audio,master,noise,timer,next,step,run=0,channels,filter,delay,wet,scope,raf;
 try{const data=JSON.parse(localStorage.getItem(key));if(data?.patches&&kits[data.selected])library=data}catch{}
 function factory(id){
@@ -121,7 +122,7 @@ function showPage(n){
  $('position').textContent='AB'[page]+' · 01'
 }
 function sync(){
- showKick();showMotion();engine?.sync();jungle?.sync();
+ showKick();showMotion();eachEngine(i=>i.sync());
  tracks.forEach(({pads,select,solo,mute,name,knobs,track},r)=>{
   const t=s.tracks[r];select.selectedIndex=t.voice;name.textContent=select.value;
   mute.ariaPressed=String(t.mute);solo.ariaPressed=String(t.solo);
@@ -311,7 +312,7 @@ const spaces={
   tools:{edit:'Steps',notes:'Notes',generate:'Generate',dna:'DNA Morph'}},
  sound:{label:'Sound',icon:'M2 10h3l2-6 4 13 3-14 3 10 2-3h3',
   tools:{sounds:'Instruments',kick:'Kick',rum:'Rumble'}},
- engines:{label:'Engines',icon:'M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M3 11C-6 24 31 4 21 6',tools:{exo:'Exosphere',jng:'Jungle'}},
+ engines:{label:'Engines',icon:'M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M3 11C-6 24 31 4 21 6',tools:{exo:'Exosphere',abyss:'Abyss',rift:'Rift'}},
  perform:{label:'Perform',icon:'M3 2h7v7H3zM14 2h7v7h-7zM3 13h7v5H3zM14 13h7v5h-7z',
   tools:{perform:'XY pad',scene:'Scenes',auto:'Automation'}},
  song:{label:'Song',icon:'M2 3h7v5H2zM11 3h11v5H11zM2 12h13v5H2zM17 12h5v5h-5z',tools:{arrange:'Arrange',projects:'Projects'}},
@@ -345,8 +346,7 @@ function choose(id,name){
  if(deck.classList.contains('expanded'))deck.scrollTop=0
 }
 function mode(name){
- if(name!=='exo')engine?.endPreview();
- if(name!=='jng')jungle?.endPreview();
+ eachEngine((i,key)=>{if(name!==key)i.endPreview()});
  const simple=deck.classList.contains('simple'),id=simple?'pattern':currentSpace;
  deck.dataset.mode=name;deck.dataset.workspace=id;
  for(const [key,space] of Object.entries(spaces))space.tab.ariaPressed=String(key===id);
@@ -597,7 +597,7 @@ $('keepDNA').onclick=()=>endDNA(true);
 const bins=new Uint8Array(2048);
 window.loopSignal=()=>{
  const data={playing:!!timer,name:$('preset').value,tempo:s.tempo,kick:0,bass:0,mid:0,high:0,blend:dna.value/100};
- if(!audio||(!timer&&!engine?.audible()&&!jungle?.audible()&&performance.now()>until))return data;
+ if(!audio||(!timer&&!previewing()&&performance.now()>until))return data;
  scope.getByteFrequencyData(bins);
  const band=(lo,hi)=>{
   const a=Math.round(lo*4096/audio.sampleRate),b=Math.round(hi*4096/audio.sampleRate);
@@ -1036,7 +1036,7 @@ function wake(seconds){
 function display(){
  raf=0;
  const w=screen.width,h=screen.height,mid=h/2;
- const active=audio&&(timer||engine?.audible()||jungle?.audible()||performance.now()<until);
+ const active=audio&&(timer||previewing()||performance.now()<until);
  if(active){
   const now=audio.currentTime,dt=Math.min(.09,Math.max(0,now-stamp));
   const size=Math.floor(dt*320);
@@ -1153,7 +1153,7 @@ rec.onclick=async()=>{
 $('review').onclick=()=>{
  if(!review.paused)return review.pause();
  if(timer)stop();
- engine?.endPreview();jungle?.endPreview();review.currentTime=0;review.play().catch(()=>info.textContent='Use Save WAV to listen')
+ eachEngine(i=>i.endPreview());review.currentTime=0;review.play().catch(()=>info.textContent='Use Save WAV to listen')
 };
 review.onplay=()=>$('review').textContent='■ Stop preview';
 review.onpause=()=>$('review').textContent='▶ Preview';
@@ -1203,7 +1203,7 @@ function songBoundary(){
  job.bar=0;step=0;releaseMotion();
  const part=job.parts[job.index];
  s={...clone(part.patch),tempo:job.original.tempo,vol:+$('vol').value};
- applyMotion(part.live,next);mix();warm();engine?.sync();jungle?.sync();
+ applyMotion(part.live,next);mix();warm();eachEngine(i=>i.sync());
  return true
 }
 arranger=window.createArranger({current:captureLoop,scenes:()=>slots,restore:restoreLoop,start:startArrangement,halt:stop,sounds,lanes});
@@ -1249,7 +1249,7 @@ function tick(){
  }
 }
 function stop(){
- finishCapture();engine?.destroy();jungle?.destroy();
+ finishCapture();eachEngine(i=>i.destroy());
  if(queued>=0){queued=-1;showSlots('Launch cancelled.')}
  releaseMotion();showMotion();
  releaseRoll();endBuild();rum=null;roller=null;barsPlayed=0;clearInterval(timer);timer=null;run++;$('play').textContent='▶ Play';
@@ -1258,16 +1258,15 @@ function stop(){
  pending.clear();for(const item of pads){item.live=null;item.b.classList.remove('queued','firing')}
  cursor(-1);showPage(s.mode===1?1:0);
  if(audio){const old=audio;master.gain.setTargetAtTime(0,old.currentTime,.005);setTimeout(()=>old.close(),50);audio=null}
- endArrangement();engine?.sync();jungle?.sync()
+ endArrangement();eachEngine(i=>i.sync())
 }
-$('play').onclick=()=>{if(timer)return stop();review.pause();init();step=0;next=audio.currentTime+.035;$('play').textContent='■ Stop';timer=setInterval(tick,20);jungle.transport();if(!songRun)engine.transport();tick();wake(1)};
-engine=window.createExosphere({
- read:()=>s.exo,commit:(p,done)=>{s.exo=p;if(done)save()},snapshot,range,
- listen:()=>{review.pause();init();wake(1);return [audio,filter]},playing:()=>!!timer
-});
-jungle=window.createJungle({
- read:()=>s.jungle,commit:(p,done)=>{s.jungle=p;if(done)save()},snapshot,range,
- listen:()=>{review.pause();init();wake(1);return [audio,filter]},playing:()=>!!timer
-});
+$('play').onclick=()=>{if(timer)return stop();review.pause();init();step=0;next=audio.currentTime+.035;$('play').textContent='■ Stop';timer=setInterval(tick,20);if(!songRun)eachEngine(i=>i.transport());tick();wake(1)};
+for(const id of Object.keys(spaces.engines.tools)){
+ instruments.set(id,window.createInstrument({
+  id,read:()=>s[id],commit:(p,done)=>{s[id]=p;if(done)save()},snapshot,range,
+  listen:()=>{review.pause();init();wake(1);return [audio,filter]},playing:()=>!!timer,
+  take:()=>latestURL,indicator:modulesUI.get(id).btn
+ }))
+}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
 })();

@@ -7,9 +7,20 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
  const bars=()=>parts.reduce((n,p)=>n+p.bars,0);
  const project=()=>({format:'LF-1',title:title(),updated:Date.now(),loop:current(),parts});
  const hint=text=>$('songHint').textContent=text,msg=text=>$('projectMsg').textContent=text;
+ // A repeated section should not duplicate the audio in every saved copy.
+ function serialize(obj){
+  const clips=[];
+  const data=JSON.stringify(obj,(key,value)=>{
+   if(key!=='clip'||typeof value!=='string')return value;
+   let index=clips.indexOf(value);
+   if(index===-1)index=clips.push(value)-1;
+   return index
+  });
+  return clips.length?data.slice(0,-1)+',"clips":'+JSON.stringify(clips)+'}':data
+ }
  function persist(){
   if(running)return;
-  try{localStorage.setItem(draftKey,JSON.stringify(project()));draftOK=true}catch{draftOK=false}
+  try{localStorage.setItem(draftKey,serialize(project()));draftOK=true}catch{draftOK=false}
   $('draftState').textContent=draftOK?'Draft saved on this device':'Storage full · export a file';
   if(!draftOK)hint('Draft could not be saved. Export a file in Projects.')
  }
@@ -128,10 +139,24 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
     ok((forest?integer(j.root,33,59):integer(j.root,48,71))&&integer(j.scale,0,3)&&integer(j.seed,0,65535)&&integer(j.preset,0,4));
     ok(typeof j.on==='boolean'&&typeof j.evolve==='boolean'&&(forest?['x','y','pipes','breath','drone','wind','birds','howls','mist','level']:['x','y','flute','breath','calls','drums','tune','seeds','mist','level']).every(k=>range(j[k],0,100)))
    }
-   if(p.exo){
-    const e=p.exo;
-    ok(integer(e.root,33,60)&&integer(e.chord,0,3)&&integer(e.preset,0,4)&&range(e.x,-1,1)&&range(e.y,-1,1)&&Math.hypot(e.x,e.y)<=1.00001);
-    ok(typeof e.orbit==='boolean'&&typeof e.on==='boolean'&&['drift','air','speed','width','space','echo','swell','level'].every(k=>range(e[k],0,100)))
+   for(const [id,keys] of Object.entries(window.instrumentParams)){
+    const e=p[id];if(!e)continue;
+    const legacy=id==='exo'&&e.axisX===undefined;
+    const axes=keys.slice(0,-1);
+    ok(legacy||(axes.includes(e.axisX)&&axes.includes(e.axisY)&&e.axisX!==e.axisY));
+    ok(integer(e.chord,0,3)&&integer(e.preset,0,4)&&range(e.x,-1,1)&&range(e.y,-1,1));
+    ok(typeof e.orbit==='boolean'&&typeof e.on==='boolean'&&keys.slice(legacy?2:0).every(k=>range(e[k],0,100)));
+    if(id==='rift'){
+     if(Number.isInteger(e.clip)){
+      ok(Array.isArray(obj.clips)&&integer(e.clip,0,obj.clips.length-1)&&typeof obj.clips[e.clip]==='string');
+      e.clip=obj.clips[e.clip]
+     }
+     ok(integer(e.root,0,4)&&typeof e.freeze==='boolean'&&(!e.freeze||range(e.lock,0,100)));
+     if(e.root===4||e.clip!==undefined){
+      ok(typeof e.clip==='string'&&e.clip.length<=176400&&typeof e.clipName==='string'&&e.clipName.length<=55);
+      const n=atob(e.clip).length;ok(n>=4410&&n<=132300&&n%2===0)
+     }
+    }else ok(Math.hypot(e.x,e.y)<=1.00001&&(id==='exo'?integer(e.root,33,60):integer(e.root,29,48)))
    }
    if(p.kick)ok(arr(p.kick.values,6)&&p.kick.values.every((x,i)=>range(x,[32,0,6,100,0,0][i],[80,300,100,950,100,100][i])));
    if(p.rumble)ok(range(p.rumble.color,65,250)&&['amount','tail','grit'].every(k=>range(p.rumble[k],0,100)))
@@ -167,16 +192,16 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
  };
  $('projectName').oninput=persist;
  $('saveProject').onclick=()=>{
-  try{const p=project();localStorage.setItem(prefix+crypto.randomUUID(),JSON.stringify(p));list();msg('Saved '+p.title+' in this browser.')}catch{msg('Unable to save here. Export a file instead.')}
+  try{const p=project();localStorage.setItem(prefix+crypto.randomUUID(),serialize(p));list();msg('Saved '+p.title+' in this browser.')}catch{msg('Unable to save here. Export a file instead.')}
  };
  $('backupSong').onclick=()=>{
   const link=document.createElement('a');link.download=title().replace(/[^a-z0-9 _-]/gi,'_')+'.loop.json';
-  link.href=URL.createObjectURL(new Blob([JSON.stringify(project())],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  link.href=URL.createObjectURL(new Blob([serialize(project())],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
  };
  $('importSong').onclick=()=>$('songFile').click();
  $('songFile').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;e.target.value='';
-  try{if(file.size>3000000)throw Error();const obj=JSON.parse(await file.text());if(running)return msg('Stop the song before importing.');open(obj)}
+  try{if(file.size>15000000)throw Error();const obj=JSON.parse(await file.text());if(running)return msg('Stop the song before importing.');open(obj)}
   catch{msg('Could not import. Choose a valid Loop Studio project file.')}
  };
  try{

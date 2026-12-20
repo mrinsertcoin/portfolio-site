@@ -63,7 +63,7 @@
     }
   ]
 }</script>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="motion.css?v=17"><link rel="stylesheet" href="studio.css?v=27"><link rel="stylesheet" href="games.css"></head>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="motion.css?v=17"><link rel="stylesheet" href="studio.css?v=28"><link rel="stylesheet" href="games.css"></head>
 <body id="top">
 <a class="skip" href="#main">Skip to content</a>
 <header><a href="#top" class="logo" aria-label="Linus Floyd home"><svg width="51" height="34" viewBox="0 0 51 34" fill="currentColor"><path d="M9 1h9l-7 24h11l-2 8H0ZM29 1h22l-2 8H36l-1.6 6H46l-2 7H32.3L29 33h-9Z"/></svg></a>
@@ -128,26 +128,41 @@
 
 </div>
 <div id="exoPanel" class="module" hidden>
-<div class="exoHead"><strong>Exosphere</strong><select id="exoPreset" aria-label="Space sound"><option>Eventide</option><option>Alien choir</option><option>Ice station</option><option>Solar wind</option><option disabled>Custom</option></select><button id="exoGenerate">✦ Generate</button><button id="exoListen">▶ Listen</button><button id="exoLayer" aria-pressed="false">Layer off</button></div>
+<div class="exoHead"><strong>Exosphere</strong><select id="exoPreset" aria-label="Exosphere preset"><option>Eventide</option><option>Alien choir</option><option>Ice station</option><option>Solar wind</option><option disabled>Custom</option></select><button id="exoGenerate">✦ Generate</button><button id="exoListen">▶ Listen</button><button id="exoLayer" aria-pressed="false">Layer off</button></div>
 <div class="exoBody"><div class="exoField">
-<canvas id="exoOrb" tabindex="0" role="group" aria-label="Space sphere. Drag or use arrow keys to change texture and brightness."></canvas>
+<canvas id="exoOrb" tabindex="0" role="group" aria-label="Exosphere pad. Drag or use arrow keys to play the selected axes."></canvas>
 <div class="exoTelemetry"><span id="exoRead"></span><button id="exoOrbit" aria-pressed="true">Orbit</button></div>
 </div>
 <div class="exoControls">
-<div class="exoTune"><label>Root<select id="exoRoot" aria-label="Root note"></select></label><label>Harmony<select id="exoChord" aria-label="Harmony"><option>Open fifths</option><option>Minor ninth</option><option>Suspended</option><option>Dissonant</option></select></label></div>
+<div class="exoTune routes"><label>X axis<select id="exoX" aria-label="X axis"></select></label><label>Y axis<select id="exoY" aria-label="Y axis"></select></label></div>
+<div class="exoTune"><label>Root<select id="exoRoot" aria-label="Exosphere Root"></select></label><label>Harmony<select id="exoChord" aria-label="Harmony"><option>Open fifths</option><option>Minor ninth</option><option>Suspended</option><option>Dissonant</option></select></label></div>
 <div class="dials" id="exoDials"></div>
-<p id="exoHint">Drag the sphere to play. Move up for brightness and right for metallic tones. Enable Layer to include it in the loop.</p>
+<p id="exoHint">Move through the sphere to bend the harmonics. Orbit moves the point for you.</p>
 </div></div></div>
-<div id="jngPanel" class="module" hidden>
-<div class="exoHead"><strong>Jungle</strong><select id="jngPreset" aria-label="Jungle sound"><option>Ancient grove</option><option>Sunken temple</option><option>Dawn chorus</option><option>Moonlit pack</option><option disabled>Custom</option></select><button id="jngGenerate">✦ Generate</button><button id="jngListen">▶ Listen</button><button id="jngLayer" aria-pressed="false">Layer off</button></div>
+<div id="abyssPanel" class="module" hidden>
+<div class="exoHead"><strong>Abyss</strong><select id="abyssPreset" aria-label="Abyss preset"><option>Catacomb</option><option>Black tide</option><option>Bronze gate</option><option>Fault line</option><option disabled>Custom</option></select><button id="abyssGenerate">✦ Generate</button><button id="abyssListen">▶ Listen</button><button id="abyssLayer" aria-pressed="false">Layer off</button></div>
 <div class="exoBody"><div class="exoField">
-<canvas id="jngOrb" tabindex="0" role="group" aria-label="Rainforest. Drag or use arrow keys to blend Flora on the left with Fauna on the right, and move from howls below to birds above."></canvas>
-<div class="exoTelemetry"><span id="jngRead"></span><button id="jngEvolve" aria-pressed="true">Evolve</button></div>
+<canvas id="abyssOrb" tabindex="0" role="group" aria-label="Abyss pad. Drag or use arrow keys to play the selected axes."></canvas>
+<div class="exoTelemetry"><span id="abyssRead"></span><button id="abyssOrbit" aria-pressed="true">Orbit</button></div>
 </div>
 <div class="exoControls">
-<div class="exoTune"><label>Root<select id="jngRoot" aria-label="Pipe root"></select></label><label>Scale<select id="jngChord" aria-label="Scale"><option>Phrygian</option><option>Minor pentatonic</option><option>Hirajoshi</option><option>Harmonic minor</option></select></label></div>
-<div class="dials" id="jngDials"></div>
-<p id="jngHint">Left for deep pipes and wind, right for wildlife. Move up for birds or down for howls. Layer adds the forest to your loop.</p>
+<div class="exoTune routes"><label>X axis<select id="abyssX" aria-label="X axis"></select></label><label>Y axis<select id="abyssY" aria-label="Y axis"></select></label></div>
+<div class="exoTune"><label>Root<select id="abyssRoot" aria-label="Abyss Root"></select></label><label>Material<select id="abyssChord" aria-label="Material"><option>Obsidian</option><option>Timber</option><option>Bronze</option><option>Bone</option></select></label></div>
+<div class="dials" id="abyssDials"></div>
+<p id="abyssHint">Drag into the rings to shape a low pipe choir. Change Material to reshape its overtones.</p>
+</div></div></div>
+<div id="riftPanel" class="module" hidden>
+<div class="exoHead"><strong>Rift</strong><select id="riftPreset" aria-label="Rift preset"><option>Afterimage</option><option>Glass swarm</option><option>Slow fracture</option><option>Ember dust</option><option disabled>Custom</option></select><button id="riftGenerate">✦ Generate</button><button id="riftListen">▶ Listen</button><button id="riftLayer" aria-pressed="false">Layer off</button></div>
+<div class="exoBody"><div class="exoField">
+<canvas id="riftOrb" tabindex="0" role="group" aria-label="Rift pad. Drag or use arrow keys to play the selected axes."></canvas>
+<div class="exoTelemetry"><span id="riftRead"></span><button id="riftOrbit" aria-pressed="true">Orbit</button></div>
+</div>
+<div class="exoControls">
+<div class="exoTune routes"><label>X axis<select id="riftX" aria-label="X axis"></select></label><label>Y axis<select id="riftY" aria-label="Y axis"></select></label></div>
+<div class="exoTune"><label>Source<select id="riftRoot" aria-label="Rift Source"></select></label><label>Direction<select id="riftChord" aria-label="Direction"><option>Forward</option><option>Reverse</option><option>Scatter</option><option>Alternate</option></select></label></div>
+<div class="sampleTools"><input hidden type="file" id="riftFile" accept="audio/*"><button id="riftImport">Load audio</button><button id="riftTake">Last take</button><button id="riftFreeze" aria-pressed="false">Freeze</button></div><div role="status" id="riftStatus"></div>
+<div class="dials" id="riftDials"></div>
+<p id="riftHint">Scan the sound from left to right. Freeze holds the scan position while the grains keep playing.</p>
 </div></div></div>
 <div id="arrangePanel" class="module songUI" hidden>
 <div class="songTop"><strong>Song arranger</strong><span id="songTime"></span><button id="songPlay">▶ Play song</button><button id="songWav">Song WAV</button><button id="cycleSong" aria-pressed="false">Loop</button></div>
@@ -254,4 +269,4 @@
 <section id="about"><div><h2>About me</h2><canvas id="vinyl" tabindex="0" aria-label="Particle vinyl record. Tap or press Enter to scatter."></canvas></div><div><p>I spent four years in the Seattle area and trained as an application developer in Hannover. I speak English and German.</p><p>I like problems I can see in action. In Hexfront, that means getting a camera to follow the curve of a planet. In LogLens, it means turning a wall of logs into a report someone can read.</p>
 <p>When I’m away from the editor, I’m usually digging for groovy techno to mix.</p></div></section>
 <footer id="contact"><div class="light"><small>Get in touch</small><a href="mailto:linusrfloyd@gmail.com">linusrfloyd@gmail.com ↗</a></div><nav><a href="https://github.com/mrinsertcoin">GitHub ↗</a><a href="#top">Back to top ↑</a></nav></footer>
-</main><script src="theme.js"></script><script src="groove.js?v=15"></script><script src="voices.js?v=24"></script><script src="engines.js?v=17"></script><script src="song.js?v=27"></script><script src="space.js?v=27"></script><script src="jungle.js?v=27"></script><script src="beat.js?v=27"></script><script src="guide.js?v=27"></script><script src="work.js"></script><script src="shape.js"></script><script src="motion.js"></script><script src="lab.js?v=17"></script><script src="reactive.js?v=17"></script><script src="games.js?v=16"></script></body></html>
+</main><script src="theme.js"></script><script src="groove.js?v=15"></script><script src="voices.js?v=24"></script><script src="engines.js?v=17"></script><script src="song.js?v=28"></script><script src="space.js?v=28"></script><script src="instruments.js?v=28"></script><script src="beat.js?v=28"></script><script src="guide.js?v=28"></script><script src="work.js"></script><script src="shape.js"></script><script src="motion.js"></script><script src="lab.js?v=17"></script><script src="reactive.js?v=17"></script><script src="games.js?v=16"></script></body></html>

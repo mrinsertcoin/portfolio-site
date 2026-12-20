@@ -1,24 +1,55 @@
 'use strict';
-window.createExosphere=({read,commit,snapshot,listen,playing,range})=>{
- const $=id=>document.getElementById(id),orb=$('exoOrb'),ctx=orb.getContext('2d');
+window.instrumentParams={
+ exo:['metal','light','drift','air','speed','width','space','echo','swell','level'],
+ abyss:['pressure','depth','breath','fracture','speed','width','chamber','mass','swell','level'],
+ rift:['position','density','size','spray','speed','width','space','pitch','jitter','level']
+};
+window.createInstrument=({id,read,commit,snapshot,listen,playing,range,take,indicator})=>{
+ const $=key=>document.getElementById(id+key),orb=$('Orb'),ctx=orb.getContext('2d');
+ const rift=id==='rift',abyss=id==='abyss',params=window.instrumentParams[id],label=k=>k[0].toUpperCase()+k.slice(1);
  const chords=[[0,7,12,19,24],[0,7,12,15,26],[0,5,12,19,26],[0,1,7,13,22]];
  const names='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ');
- const recipes=[
+ const recipes=rift?[
+  [0,0,-.55,.25,68,16,24,76,59,50,5,60],
+  [1,2,-.37,.64,28,47,45,95,78,67,15,53],
+  [2,1,.24,.1,89,29,18,73,71,24,9,65],
+  [3,3,.54,.42,44,63,38,86,59,42,38,55]
+ ]:abyss?[
+  [38,0,-.31,.53,50,14,24,62,81,75,47,61],
+  [33,1,-.58,.74,76,22,18,83,92,91,67,68],
+  [41,2,.49,-.08,37,33,39,62,76,32,28,45],
+  [36,3,.73,.49,62,79,51,78,68,64,34,52]
+ ]:[
   [38,0,-.42,.05,30,18,24,76,69,32,55,44],
   [45,1,.28,.12,54,10,37,85,78,23,71,41],
   [48,3,.68,.44,22,25,48,68,82,44,63,33],
   [33,2,-.26,-.32,75,73,53,92,55,61,84,48]
  ];
- const keys=['root','chord','x','y','drift','air','speed','width','space','echo','swell','level'];
- function recipe(n){return {...Object.fromEntries(keys.map((k,i)=>[k,recipes[n][i]])),preset:n,orbit:true,on:false}}
- const current=()=>read()||recipe(0);
+ const keys=['root','chord','x','y',...params.slice(2)];
+ function recipe(n){
+  const p=Object.fromEntries(keys.map((k,i)=>[k,recipes[n][i]]));
+  return {...p,[params[0]]:50*(1+p.x),[params[1]]:50*(1+p.y),axisX:params[0],axisY:params[1],preset:n,orbit:true,on:false,freeze:false}
+ }
+ const initial=recipe(0);
+ function current(){
+  const p=read()||initial;
+  if(p.axisX)return p;
+  return {...initial,...p,metal:50*(1+p.x),light:50*(1+p.y)}
+ }
  let solo=false,graph=null,frame=0,visible=false,previous=0,gesture=null;
  const tau=Math.PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  function point(p,t){
   if(!p.orbit)return [p.x,p.y];
   const phase=t*tau/(48-44*p.speed/100);
   const x=p.x+.32*Math.sin(phase),y=p.y+.28*Math.sin(phase*.73+1.4);
+  if(rift)return [clamp(x,-1,1),clamp(y,-1,1)];
   const d=Math.max(1,Math.hypot(x,y));return [x/d,y/d]
+ }
+ function mapped(t){
+  const p=current(),[x,y]=point(p,t);
+  const q={...p,[p.axisX]:(x+1)*50,[p.axisY]:(y+1)*50};
+  if(rift&&p.freeze)q.position=p.lock;
+  return q
  }
  // Free-running carriers with slow stereo drift and a damped recirculating echo.
  function synth(ac,out){
@@ -54,7 +85,7 @@ window.createExosphere=({read,commit,snapshot,listen,playing,range})=>{
   const set=(param,v,t=.075)=>param.setTargetAtTime(v,ac.currentTime,t);
   let live=false,interval,disposeTimer;
   function update(){
-   const p=current(),t=ac.currentTime-start,[x,y]=point(p,t),metal=(x+1)*.5;
+   const t=ac.currentTime-start,p=mapped(t),metal=p.metal/100,y=p.light/50-1;
    const f=440*2**((p.root-69)/12);
    voices.forEach(({carrier,mod,index,pan},i)=>{
     const phase=t*(.083+i*.041)*(1+p.speed*.032)+i*2.39;
@@ -68,11 +99,11 @@ window.createExosphere=({read,commit,snapshot,listen,playing,range})=>{
    set(send.gain,p.echo*.005);set(feedback.gain,.23+p.echo*.0049);
    set(level.gain,p.level*.009*(.8+.18*Math.sin(t*.51)),.12)
   }
-  const fade=gain(0);level.connect(fade).connect(out);
+  const fade=gain(0),meter=ac.createAnalyser(),bins=new Uint8Array(128);meter.fftSize=256;level.connect(fade).connect(meter).connect(out);
   function power(on,quick=false){
    if(on===live&&!quick)return;
    live=on;clearInterval(interval);clearTimeout(disposeTimer);
-   const p=current();
+   const p=mapped(ac.currentTime-start);
    if(on){update();interval=setInterval(update,50);set(fade.gain,1,.025+.016*p.swell)}
    else{
     set(fade.gain,0,quick ? .003 : .035+.004*p.swell);
@@ -81,32 +112,86 @@ window.createExosphere=({read,commit,snapshot,listen,playing,range})=>{
   }
   function destroy(){
    clearInterval(interval);clearTimeout(disposeTimer);
-   fade.disconnect();feedback.disconnect();noise.stop();
+   meter.disconnect();fade.disconnect();feedback.disconnect();noise.stop();
    voices.forEach(v=>{v.carrier.stop();v.mod.stop();v.pulse.stop()});
    if(graph?.context===ac)graph=null
   }
-  return {context:ac,power,destroy,time:()=>ac.currentTime-start}
+  return {spectrum(){meter.getByteFrequencyData(bins);return bins},context:ac,power,destroy,time:()=>ac.currentTime-start}
  }
- for(let i=33;i<=60;i++)$('exoRoot').add(new Option(names[i%12]+(Math.floor(i/12)-1),i));
- const dials=keys.slice(4).map(k=>{
-  const label=k[0].toUpperCase()+k.slice(1);
-  return range($('exoDials'),label,0,100,'%',()=>current()[k],v=>edit({[k]:v},false),'exo'+label)
- });
+ const low=abyss?29:33;
+ if(rift){
+  ['Choir','Chimes','Steel','Embers','My clip'].forEach((name,i)=>$('Root').add(new Option(name,i)));
+  $('Import').onclick=()=>$('File').click();
+  $('File').onchange=()=>{const file=$('File').files[0];$('File').value='';if(file)loadClip(file)};
+  $('Take').onclick=()=>{if(!take())$('Status').textContent='Record a WAV first, then choose Last take.';else loadClip(null)};
+  async function loadClip(file){
+   const before=read();
+   $('Import').disabled=$('Take').disabled=true;
+   $('Status').textContent='Preparing audio…';
+   try{
+    const blob=file||await (await fetch(take())).blob();
+    if(blob.size>32000000)throw Error('Choose a clip under 32 MB.');
+    const ac=new OfflineAudioContext(1,1,22050);
+    const decoded=await ac.decodeAudioData(await blob.arrayBuffer());
+    const length=Math.min(66150,decoded.length);
+    if(length<2205)throw Error('Choose at least 0.1 seconds of audio.');
+    const a=decoded.getChannelData(0),b=decoded.getChannelData(decoded.numberOfChannels-1);
+    const pcm=new Int16Array(length);
+    for(let i=0;i<length;i++)pcm[i]=Math.round(32767*clamp((a[i]+b[i])*.5,-1,1));
+    let raw='';
+    for(const byte of new Uint8Array(pcm.buffer))raw+=String.fromCharCode(byte);
+    if(read()!==before||$('Panel').hidden)throw Error('Patch changed. Load your sample again.');
+    edit({root:4,clip:btoa(raw),clipName:(file?.name||'Studio take').slice(0,55),freeze:false},true,true)
+   }catch(e){$('Status').textContent=e.name==='EncodingError'?'Cannot decode that file. Try a WAV.':e.message}
+   finally{$('Import').disabled=$('Take').disabled=false}
+  }
+  $('Freeze').onclick=()=>edit({freeze:!current().freeze,lock:mapped(graph?.time()||0).position})
+ }else for(let i=low;i<=(abyss?48:60);i++)$('Root').add(new Option(names[i%12]+(Math.floor(i/12)-1),i));
+ const axes=params.slice(0,-1);
+ for(const axis of ['X','Y']){
+  const control=$(axis),key='axis'+axis,other=axis==='X'?'axisY':'axisX';
+  for(const k of axes)control.add(new Option(label(k),k));
+  control.onchange=()=>{
+   const p=current(),q=mapped(graph?.time()||0);
+   const patch={[key]:control.value,[p[key]]:q[p[key]]};
+   if(control.value===p[other])patch[other]=p[key];
+   edit(patch)
+  }
+ }
+ let dials=[],routing='';
+ function renderDials(p){
+  const signature=p.axisX+p.axisY;
+  if(routing!==signature){
+   routing=signature;$('Dials').replaceChildren();
+   dials=params.filter(k=>k!==p.axisX&&k!==p.axisY).map(k=>{
+    const d=range($('Dials'),label(k),0,100,'%',()=>Math.round(current()[k]),v=>edit({[k]:v},false),id+label(k));
+    d.input.dataset.parameter=k;return d
+   })
+  }
+  dials.forEach(d=>d.sync())
+ }
  const audible=()=>playing()?current().on:solo;
- const help=$('exoHint').textContent;
+ const help=$('Hint').textContent;
  function sync(){
   const p=current(),active=audible();
-  if(active&&!graph)graph=synth(...listen());
+  if(active&&!graph)graph=id==='exo'?synth(...listen()):window.buildInstrument(id,...listen(),mapped,()=>{graph=null});
   graph?.power(active);
-  $('exoListen').disabled=playing();
-  $('exoListen').textContent=solo?'■ Stop':'▶ Listen';
-  $('exoLayer').ariaPressed=String(p.on);
-  $('exoLayer').textContent=p.on?'Layer on':'Layer off';
-  $('exoOrbit').ariaPressed=String(p.orbit);
-  $('exoPreset').selectedIndex=p.preset;
-  $('exoRoot').value=p.root;$('exoChord').selectedIndex=p.chord;
-  dials.forEach(d=>d.sync());
-  $('exoHint').textContent=solo?'Listening solo. Drag up for brightness or right for metal. '+(p.on?'Press Play to hear it with the loop.':'Switch Layer on to keep this sound with your beat.'):help;
+  $('Listen').disabled=playing();
+  $('Listen').textContent=solo?'■ Stop':'▶ Listen';
+  $('Layer').ariaPressed=String(p.on);
+  $('Layer').textContent=p.on?'Layer on':'Layer off';
+  indicator.classList.toggle('live',p.on);
+  $('Orbit').ariaPressed=String(p.orbit);
+  $('Preset').selectedIndex=p.preset;
+  $('Root').value=p.root;$('Chord').selectedIndex=p.chord;
+  $('X').value=p.axisX;$('Y').value=p.axisY;
+  if(rift){
+   $('Freeze').ariaPressed=String(p.freeze);
+   $('Root').options[4].disabled=!p.clip;
+   $('Status').textContent=p.root===4?p.clipName+' · '+(Math.floor(p.clip.length*3/4)/44100).toFixed(1)+' s · stored in project':'Use the first 3 s of a file or your latest WAV.'
+  }
+  renderDials(p);
+  $('Hint').textContent=solo?'Listening solo. Drag to play, or use the arrow keys. '+(p.on?'Press Play to hear it with your loop.':'Turn Layer on to include this sound in your loop.' ):(rift&&p.axisX!=='position'?'Move the pad to play both axes. Freeze holds the current scan position.':help);
   draw()
  }
  function edit(patch,done=true,play=false){
@@ -115,23 +200,24 @@ window.createExosphere=({read,commit,snapshot,listen,playing,range})=>{
   if(play){if(playing())p.on=true;else solo=true}
   commit(p,done);sync()
  }
- $('exoListen').onclick=()=>{solo=!solo;sync()};
- $('exoLayer').onclick=()=>edit({on:!current().on,preset:current().preset});
- $('exoOrbit').onclick=()=>edit({orbit:!current().orbit,preset:current().preset});
- $('exoPreset').onchange=e=>edit({...recipe(e.target.selectedIndex),on:current().on},true,true);
- $('exoRoot').onchange=e=>edit({root:+e.target.value});
- $('exoChord').onchange=e=>edit({chord:e.target.selectedIndex});
- $('exoGenerate').onclick=()=>{
+ $('Listen').onclick=()=>{solo=!solo;sync()};
+ $('Layer').onclick=()=>edit({on:!current().on,preset:current().preset});
+ $('Orbit').onclick=()=>edit({orbit:!current().orbit,preset:current().preset});
+ $('Preset').onchange=e=>edit({...recipe(e.target.selectedIndex),on:current().on},true,true);
+ $('Root').onchange=e=>edit({root:+e.target.value});
+ $('Chord').onchange=e=>edit({chord:e.target.selectedIndex});
+ $('Generate').onclick=()=>{
   const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),a=Math.random()*tau,r=.8*Math.sqrt(Math.random());
-  edit({root:rand(33,55),chord:rand(0,3),x:r*Math.cos(a),y:r*Math.sin(a),orbit:true,
-   drift:rand(8,95),air:rand(2,70),speed:rand(6,84),width:rand(49,100),space:rand(47,98),echo:rand(12,86),swell:rand(15,86)},true,true)
+  const patch=Object.fromEntries(axes.map(k=>[k,rand(12,86)]));
+  edit({...patch,root:rift?current().root:rand(low,abyss?44:55),chord:rand(0,3),x:r*Math.cos(a),y:r*Math.sin(a),orbit:true,freeze:false},true,true)
  };
  function layout(){
   const w=orb.clientWidth,h=orb.clientHeight;
   return {w,h,cx:w/2,cy:(h-32)/2,r:Math.min(w*.409,(h-48)*.444)}
  }
  function move(x,y){
-  const d=Math.max(1,Math.hypot(x,y));
+  if(rift){x=clamp(x,-1,1);y=clamp(y,-1,1)}
+  const d=rift?1:Math.max(1,Math.hypot(x,y));
   edit({x:x/d,y:y/d,orbit:false},false,true)
  }
  function drag(e){
@@ -163,7 +249,8 @@ window.createExosphere=({read,commit,snapshot,listen,playing,range})=>{
    orb.width=Math.round(w*ratio);orb.height=Math.round(h*ratio)
   }
   const p=current(),t=audible()?graph.time():0,[x,y]=point(p,t),u=reduced.matches?0:t;
-  $('exoRead').textContent='METAL '+Math.round((x+1)*50)+'  ·  LIGHT '+Math.round((y+1)*50);
+  const q=mapped(t),bins=audible()?graph.spectrum():null;
+  $('Read').textContent=p.axisX.toUpperCase()+' '+Math.round(q[p.axisX])+' · '+p.axisY.toUpperCase()+' '+Math.round(q[p.axisY]);
   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
   for(const [a,b,v] of stars){ctx.fillStyle='rgba(195,225,255,'+v*.63+')';ctx.fillRect(a*w,b*h,v+0.5,v+0.5)}
   ctx.translate(cx,cy);
@@ -171,6 +258,54 @@ window.createExosphere=({read,commit,snapshot,listen,playing,range})=>{
    ctx.beginPath();ctx.arc(a,b,radius,0,tau);
    if(fill){ctx.fillStyle=color;ctx.fill()}else{ctx.strokeStyle=color;ctx.stroke()}
   }
+  if(abyss){
+   const heat=q.pressure*.01,warp=q.fracture*.01;
+   const glow=ctx.createRadialGradient(0,0,r*.17,0,0,r*1.34);
+   ['#ffcc7b','#f1500d82','#81200966','#13060800'].forEach((c,i)=>glow.addColorStop([0,.13,.55,1][i],c));
+   circle(0,0,r*1.34,glow,true);
+   ctx.lineWidth=.85;
+   for(let j=0;j<68;j++){
+    const k=j/68,rad=r*(.19+.83*k**1.35),energy=(bins?.[Math.floor(k*13)]||0)/255;
+    ctx.beginPath();
+    for(let i=0;i<=138;i++){
+     const a=tau*i/138;
+     const twist=a+k*2.6+u*.16;
+     const h=Math.sin(3*twist)*.077+Math.sin(7*twist-u*.54)*.04+warp*.039*Math.sin(19*a+k*9);
+     const z=rad*(1+h*(.6+heat)+energy*.066*Math.sin(a*4+u)+.05*(x*Math.cos(a)-y*Math.sin(a)));
+     ctx.lineTo(z*Math.cos(a)*1.07,z*Math.sin(a)*(.92-.1*y))
+    }
+    ctx.closePath();ctx.strokeStyle='hsla('+(45-36*k)+',100%,'+(73-28*k+energy*16)+'%,'+(.34+.37*(1-k)+.19*Math.sin(23*k-u))+')';ctx.stroke()
+   }
+   circle(0,0,r*.177,'#090407',true);
+   ctx.shadowBlur=14;ctx.shadowColor='#ff921b';circle(0,0,r*.182,'#fff6b8');ctx.shadowBlur=0
+  }else if(rift){
+   const density=q.density/100,spread=q.spray/100,scan=q.position/100;
+   ctx.save();ctx.globalCompositeOperation='lighter';
+   const glow=ctx.createRadialGradient((scan-.5)*r,0,0,0,0,r*1.25);
+   glow.addColorStop(0,'#be267c54');glow.addColorStop(.6,'#4420813b');glow.addColorStop(1,'#17081000');
+   circle(0,0,r*1.25,glow,true);
+   for(let i=0;i<1900+density*1600;i++){
+    const a=i*1.7320508+u*(.12+q.speed*.002),k=(i*.61803399)%1;
+    const energy=(bins?.[Math.floor(k*42)]||0)/255;
+    const v=k*tau+u*.2,theta=a+v*1.3,band=Math.sin(v*3+scan*tau);
+    const radius=.55+.108*band+(.13+.22*spread)*Math.cos(theta)+energy*.14+.07*Math.sin(i*78.23);
+    const px=radius*Math.cos(v)*1.23+.14*Math.sin(theta)+.057*Math.cos(i*13.9);
+    const py=radius*Math.sin(v)*.84+.19*Math.sin(theta+v)+.17*band+.057*Math.sin(i*26.7);
+    const size=.6+1.5*(.5+.5*Math.sin(theta))+energy*1.1;
+    ctx.fillStyle='hsla('+(253+88*k+18*Math.sin(v))+',100%,70%,'+(.27+.4*Math.abs(Math.cos(theta)))+')';
+    ctx.fillRect(px*r,py*r,size,size)
+   }
+   ctx.restore();
+   const peaks=graph?.wave();
+   if(peaks){
+    ctx.fillStyle='#ffaaeaa1';
+    peaks.forEach((v,i)=>{
+     const h=Math.max(1,v*23);
+     ctx.fillRect(r*(i*2/peaks.length-1),r-h/2,1.3,h)
+    })
+   }
+   ctx.strokeStyle='#ffb7ea99';ctx.beginPath();ctx.moveTo((scan*2-1)*r,-r);ctx.lineTo((scan*2-1)*r,r);ctx.stroke()
+  }else{
   const glow=ctx.createRadialGradient(0,0,0,0,0,1.31*r);
   ['#061620','#102651','#3479a8','#64f7ff','#2466a545','#00000000'].forEach((c,i)=>glow.addColorStop([0,.53,.74,.761,.78,1][i],c));
   circle(0,0,1.31*r,glow,true);
@@ -181,13 +316,14 @@ window.createExosphere=({read,commit,snapshot,listen,playing,range})=>{
    ctx.beginPath();
    for(let i=0;i<=120;i++){
     const a=i*tau/120,z=Math.sin(a)*c,b=Math.cos(a)*c;
-    const wave=Math.sin(b*5+s*4+u*.36)*(.09+.048*x)+.046*Math.sin(10*b-7*s+u*.7);
+    const wave=Math.sin(b*5+s*4+u*.36)*(.075+.048*x+(bins?.[2]||0)*.00026)+.046*Math.sin(10*b-7*s+u*.7);
     ctx.lineTo(r*b,r*(s+(.25+y*.09)*z+wave*z*z)*.94)
    }
    ctx.strokeStyle='hsla('+(189+22*s+15*x)+',95%,76%,'+(.26+.32*c)+')';ctx.stroke()
   }
   ctx.beginPath();ctx.ellipse(0,0,r*1.2,r*.46,0,0,tau);ctx.strokeStyle='#e7fcff88';ctx.stroke();
   circle(r*1.2*Math.cos(u*.19+3),r*.46*Math.sin(u*.19+3),2.6,'white',true);ctx.restore();
+  }
   const a=x*r,b=-y*r;
   ctx.shadowBlur=14;ctx.shadowColor='#ff6428';circle(a,b,7,'#ff632b',true);ctx.shadowBlur=0;
   ctx.lineWidth=1.5;circle(a,b,12,'white');circle(a,b,2,'white',true)

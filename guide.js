@@ -2,6 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id),deck=$('beat'),toggle=$('guideToggle'),card=$('guideCard');
 const topics={
+ matrix:'Connect a track, spectrum band, engine axis or tempo wave to another parameter. Turn on the destination layer to hear it.',
  engines:'Play Exosphere, Abyss and Rift separately or layer them on the same beat.',
  abyss:'Shape a choir of bass pipes. The glowing pressure rings respond to its sound.',
  rift:'Break a source into overlapping grains and scatter them through stereo space.',
@@ -12,7 +13,7 @@ const topics={
  riftTake:'Use the first three seconds of your most recent studio WAV. Record a take before using this.',
  riftFreeze:'Hold the current scan position while the grain cloud keeps moving. Turn off to scan again.',
  exo:'Layer a continuously evolving five-voice synth over a loop.',
- exoOrb:'Tap or drag to play. Assign X and Y below the display. Arrow keys move the point, Home centers it. Manual movement pauses Orbit.',
+ exoOrb:'Tap or drag to play. Assign X and Y below the display. Arrow keys move the point, Home centers it. Dragging pauses Orbit and any playing path. In Morph mode the four corners blend stored sounds.',
  exoGenerate:'Create and audition a random patch. Keeps Level steady and turns Orbit on. During playback this enables Layer. Undo brings the previous patch back.',
  exoListen:'Audition the texture alone until you stop or leave Engines. During playback use Layer instead.',
  exoLayer:'Include this texture in playback, scenes and recordings. While stopped, Listen works independently.',
@@ -207,6 +208,7 @@ const palette=[
  'A stack of five staggered, rising chirps. One trigger makes a fill.']
 ];
 function describe(el){
+ if(el.dataset.explain)return el.dataset.explain;
  const owner=el.parentElement.id,idx=[...el.parentElement.querySelectorAll(':scope > button')].indexOf(el);
  if(el.dataset.tool==='perform')return topics.xy;
  const key=el.dataset.space||el.dataset.tool||el.id;

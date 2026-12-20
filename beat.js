@@ -21,7 +21,10 @@ const controls=[['tempo','Tempo',100,165,' BPM'],['swing','Swing',0,50,'%'],['to
 const lanes=['Kick','Drum','Backbeat','Hi-hat','Percussion','Bass'];
 const key='lf-studio-2',clone=x=>JSON.parse(JSON.stringify(x));
 let library={selected:0,patches:{}},s,history=[],brush=2,page=0,paint=null;
-let songRun=null,arranger;
+let songRun=null,arranger,matrix,barIndex=0,anchor=0,beatLength=1;
+function clock(t=0){
+ return timer&&audio?Math.max(0,barIndex+(audio.currentTime-anchor)/beatLength):t*s.tempo/240
+}
 const instruments=new Map(),eachEngine=fn=>instruments.forEach(fn),previewing=()=>Array.from(instruments.values()).some(i=>i.audible());
 let audio,master,noise,timer,next,step,run=0,channels,filter,delay,wet,scope,raf;
 try{const data=JSON.parse(localStorage.getItem(key));if(data?.patches&&kits[data.selected])library=data}catch{}
@@ -122,7 +125,7 @@ function showPage(n){
  $('position').textContent='AB'[page]+' · 01'
 }
 function sync(){
- showKick();showMotion();eachEngine(i=>i.sync());
+ showKick();showMotion();eachEngine(i=>i.sync());matrix?.sync();
  tracks.forEach(({pads,select,solo,mute,name,knobs,track},r)=>{
   const t=s.tracks[r];select.selectedIndex=t.voice;name.textContent=select.value;
   mute.ariaPressed=String(t.mute);solo.ariaPressed=String(t.solo);
@@ -312,7 +315,7 @@ const spaces={
   tools:{edit:'Steps',notes:'Notes',generate:'Generate',dna:'DNA Morph'}},
  sound:{label:'Sound',icon:'M2 10h3l2-6 4 13 3-14 3 10 2-3h3',
   tools:{sounds:'Instruments',kick:'Kick',rum:'Rumble'}},
- engines:{label:'Engines',icon:'M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M3 11C-6 24 31 4 21 6',tools:{exo:'Exosphere',abyss:'Abyss',rift:'Rift'}},
+ engines:{label:'Engines',icon:'M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M3 11C-6 24 31 4 21 6',tools:{exo:'Exosphere',abyss:'Abyss',rift:'Rift',matrix:'Matrix'}},
  perform:{label:'Perform',icon:'M3 2h7v7H3zM14 2h7v7h-7zM3 13h7v5H3zM14 13h7v5h-7z',
   tools:{perform:'XY pad',scene:'Scenes',auto:'Automation'}},
  song:{label:'Song',icon:'M2 3h7v5H2zM11 3h11v5H11zM2 12h13v5H2zM17 12h5v5h-5z',tools:{arrange:'Arrange',projects:'Projects'}},
@@ -346,6 +349,7 @@ function choose(id,name){
  if(deck.classList.contains('expanded'))deck.scrollTop=0
 }
 function mode(name){
+ if(name==='matrix')matrix?.sync();
  eachEngine((i,key)=>{if(name!==key)i.endPreview()});
  const simple=deck.classList.contains('simple'),id=simple?'pattern':currentSpace;
  deck.dataset.mode=name;deck.dataset.workspace=id;
@@ -606,7 +610,7 @@ window.loopSignal=()=>{
  };
  data.bass=band(32,150);data.mid=band(200,1900);data.high=band(3200,11000);
  data.kick=Math.exp(-Math.max(0,performance.now()-pulse)/140)*Math.min(1,data.bass*1.6);
- return data
+ return matrix?.visual(data)||data
 };
 $('toVisual').onclick=async()=>{
  if(document.fullscreenElement===deck)await document.exitFullscreen().catch(()=>{});
@@ -838,7 +842,8 @@ function init(){
     hp.frequency.value=r===3?240:r===2?65:55;bus.connect(hp).connect(level)
    }else bus.connect(level);
    level.connect(pan);pan.connect(filter);pan.connect(send).connect(delay);
-   return {level,pan,send,bus}
+   const analyser=audio.createAnalyser();analyser.fftSize=2048;level.connect(analyser);
+   return {level,pan,send,bus,analyser,values:new Float32Array(2048)}
   });
   adjustRum();
   noise=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);
@@ -1203,7 +1208,7 @@ function songBoundary(){
  job.bar=0;step=0;releaseMotion();
  const part=job.parts[job.index];
  s={...clone(part.patch),tempo:job.original.tempo,vol:+$('vol').value};
- applyMotion(part.live,next);mix();warm();eachEngine(i=>i.sync());
+ applyMotion(part.live,next);mix();warm();eachEngine(i=>i.sync());matrix?.sync();
  return true
 }
 arranger=window.createArranger({current:captureLoop,scenes:()=>slots,restore:restoreLoop,start:startArrangement,halt:stop,sounds,lanes});
@@ -1220,6 +1225,10 @@ function tick(){
   if(step%16===0&&queued>=0&&!paint&&!stroke&&!origin)launch(queued);
   const col=step%16,id=run,bar=s.mode===2?Math.floor(step/16):s.mode;
   const dt=15/s.tempo*(1+(col%2?-1:1)*s.swing/100);
+  if(col===0){
+   if(next!==anchor)barIndex++;
+   anchor=next;beatLength=240/s.tempo
+  }
   motionStep(col,next);recordStep(col,next,dt);
   if(col===0)evolveBar();
   buildStep(next,dt);
@@ -1260,13 +1269,31 @@ function stop(){
  if(audio){const old=audio;master.gain.setTargetAtTime(0,old.currentTime,.005);setTimeout(()=>old.close(),50);audio=null}
  endArrangement();eachEngine(i=>i.sync())
 }
-$('play').onclick=()=>{if(timer)return stop();review.pause();init();step=0;next=audio.currentTime+.035;$('play').textContent='■ Stop';timer=setInterval(tick,20);if(!songRun)eachEngine(i=>i.transport());tick();wake(1)};
-for(const id of Object.keys(spaces.engines.tools)){
+$('play').onclick=()=>{if(timer)return stop();review.pause();init();step=0;next=audio.currentTime+.035;anchor=next;barIndex=0;beatLength=240/s.tempo;$('play').textContent='■ Stop';timer=setInterval(tick,20);if(!songRun)eachEngine(i=>i.transport());tick();wake(1)};
+for(const id of Object.keys(window.instrumentParams)){
  instruments.set(id,window.createInstrument({
-  id,read:()=>s[id],commit:(p,done)=>{s[id]=p;if(done)save()},snapshot,range,
+  id,clock,modulate:q=>matrix?.apply(id,q),read:()=>s[id],commit:(p,done)=>{s[id]=p;if(done)save()},snapshot,range,
   listen:()=>{review.pause();init();wake(1);return [audio,filter]},playing:()=>!!timer,
   take:()=>latestURL,indicator:modulesUI.get(id).btn
  }))
 }
+const bandBuffer=new Uint8Array(2048);
+function matrixSignals(){
+ const out={};
+ if(!audio||(!timer&&!previewing()))return out;
+ channels.forEach(({analyser,values},i)=>{
+  analyser.getFloatTimeDomainData(values);
+  let peak=0;for(const value of values)peak=Math.max(peak,Math.abs(value));
+  out['track'+i]=Math.min(1,peak*2)
+ });
+ scope.getByteFrequencyData(bandBuffer);
+ for(const [name,a,b] of [['low',30,180],['mid',180,2500],['high',2500,12000]]){
+  let peak=0;
+  for(let i=Math.ceil(a*4096/audio.sampleRate);i<b*4096/audio.sampleRate&&i<bandBuffer.length;i++)peak=Math.max(peak,bandBuffer[i]);
+  out[name]=peak/255
+ }
+ return out
+}
+matrix=window.createMatrix({read:()=>s.links,commit:(links,done)=>{s.links=links;if(done)save()},snapshot,engines:instruments,signals:matrixSignals,clock:()=>clock(audio?.currentTime||0)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
 })();

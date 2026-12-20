@@ -630,3 +630,51 @@ html.deck-open{overflow:hidden}
 #beat #units #riftFile[hidden]{display:none}
 #beat #units .unitButtons button.live::after{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;margin-left:5px;background:#ff935c}
 @media(max-width:480px){#beat #units .exoTelemetry span{font-size:10px}}
+
+/* Per-instrument performance tools */
+#beat .perfRack{min-width:0}
+#beat .perfRack [hidden]{display:none!important}
+#beat .perfTabs,#beat .perfRow,#beat .perfOpts,#beat .cornerGrid{display:flex;align-items:center;gap:8px}
+#beat .perfTabs{background:#0b0c0d;padding:4px;border-radius:10px;margin-bottom:16px}
+#beat #units .perfRack .perfTabs button{flex:1;background:none;color:#b9babd;border:none;height:34px;font-size:13px;padding:0}
+#beat #units :is(#exoPanel,#abyssPanel,#riftPanel) .perfRack .perfTabs button[aria-pressed=true]{color:var(--accent);background:#292b2e}
+#beat .hasSignal::after{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin-left:5px;vertical-align:middle}
+#beat .perfRow{margin:12px 0;flex-wrap:wrap}
+#beat .perfRow strong{margin-right:auto;letter-spacing:-.03em;font-size:17px}
+#beat .perfRow span,#beat #units .perfNote{color:#bbbcbf;font-size:13px;line-height:1.55}
+#beat #units .perfNote{margin:12px 0;min-height:40px}
+#beat .perfRow input[type=number]{background:#252625;color:white;border:1px solid #444;border-radius:6px;padding:7px;width:62px;font:14px monospace}
+#beat .perfPage progress{display:block;width:100%;height:6px;accent-color:var(--accent)}
+#beat .perfOpts,#beat .cornerGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:12px}
+#beat .perfOpts label{display:grid;grid-template-columns:1fr;gap:7px}
+#beat .perfOpts select{width:100%}
+#beat .cornerCard{display:grid;padding:8px;gap:6px;border:1px solid #414244;border-radius:10px;background:linear-gradient(to right,color-mix(in srgb,var(--accent) 23%,transparent) var(--weight,0%),transparent 0)}
+#beat #units .cornerCard button{font-size:12px;padding:0 3px}
+#beat #units .cornerCard button:first-child{color:var(--accent);background:transparent;border:0}
+#beat #units button:disabled{cursor:default}
+#beat #units #matrixPanel{padding:10px 18px;--accent:#9ee6d7}
+#beat #matrixPanel .routeList{display:grid;gap:10px}
+#beat .patchLine{display:grid;grid-template-columns:48px 1fr .54fr 1.3fr minmax(140px,.95fr) 36px;align-items:center;gap:10px;padding:12px;border:1px solid #373939;border-radius:10px;background:#171919}
+#beat #units #matrixPanel :is(button,select){min-width:0;padding:0 8px;height:38px;font-size:13px}
+#beat #units #matrixPanel button[aria-pressed=true]{background:var(--accent);color:#101513}
+#beat .patchLine label{display:flex;align-items:center;gap:6px;min-width:0}
+#beat .patchLine input{width:100%;min-width:0}
+#beat .patchLine output{min-width:46px;color:var(--accent);text-align:right}
+#beat .patchLine .cable{color:var(--accent);opacity:calc(.4 + var(--pulse,0)*.6);filter:drop-shadow(0 0 calc(var(--pulse,0)*9px) currentColor)}
+#beat #units .cable svg{stroke:currentColor;width:100%;height:38px;display:block;fill:currentColor}
+#beat .cable path{stroke:currentColor;fill:none;stroke-width:calc(1.6 + var(--pulse,0)*3)}
+#beat .routeMuted .cable{color:#777}
+@media(max-width:850px){
+ #beat #units #matrixPanel{padding:8px}
+ #beat .patchLine{grid-template-columns:minmax(0,1fr) 32px minmax(0,1.3fr);gap:6px;padding:8px}
+ #beat .patchLine select,#beat .patchLine .cable{grid-row:1}
+ #beat .patchLine label{grid-row:2;grid-column:1/3}
+ #beat .patchLine button:first-child{grid-row:2;grid-column:3;justify-self:start}
+ #beat .patchLine button:last-child{grid-row:2;grid-column:3;justify-self:end}
+ #beat #units #matrixPanel select{font-size:12px;padding-inline:3px}
+ #beat #units .perfPage button{font-size:12px;padding:0 7px}
+ #beat .perfRow{gap:5px}
+}
+#beat #units .routeExamples:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:8px;margin:18px 0}
+#beat #units #matrixPanel .routeExamples button{height:56px;background:#142120;border-color:#335650;color:#a8e7d8}
+#beat #units #matrixPanel .routeExamples button:hover{background:#1d3331}

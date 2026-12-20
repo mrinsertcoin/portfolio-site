@@ -133,6 +133,7 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
    ok(range(p.transpose??0,-12,12));
    if(p.sampleTuning)ok(arr(p.sampleTuning,4)&&p.sampleTuning.every(x=>range(x,-12,12)));
    if(p.motion)ok(Array.isArray(p.motion.frames)&&[16,32,64].includes(p.motion.frames.length)&&p.motion.frames.every(frame));
+   window.validatePerformance(p,ok);
    if(p.jungle){
     const j=p.jungle;
     const forest=j.version===2;
@@ -156,7 +157,7 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
       ok(typeof e.clip==='string'&&e.clip.length<=176400&&typeof e.clipName==='string'&&e.clipName.length<=55);
       const n=atob(e.clip).length;ok(n>=4410&&n<=132300&&n%2===0)
      }
-    }else ok(Math.hypot(e.x,e.y)<=1.00001&&(id==='exo'?integer(e.root,33,60):integer(e.root,29,48)))
+    }else ok((e.morph||Math.hypot(e.x,e.y)<=1.00001)&&(id==='exo'?integer(e.root,33,60):integer(e.root,29,48)))
    }
    if(p.kick)ok(arr(p.kick.values,6)&&p.kick.values.every((x,i)=>range(x,[32,0,6,100,0,0][i],[80,300,100,950,100,100][i])));
    if(p.rumble)ok(range(p.rumble.color,65,250)&&['amount','tail','grit'].every(k=>range(p.rumble[k],0,100)))

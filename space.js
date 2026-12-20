@@ -4,7 +4,7 @@ window.instrumentParams={
  abyss:['pressure','depth','breath','fracture','speed','width','chamber','mass','swell','level'],
  rift:['position','density','size','spray','speed','width','space','pitch','jitter','level']
 };
-window.createInstrument=({id,read,commit,snapshot,listen,playing,range,take,indicator})=>{
+window.createInstrument=({id,clock,modulate,read,commit,snapshot,listen,playing,range,take,indicator})=>{
  const $=key=>document.getElementById(id+key),orb=$('Orb'),ctx=orb.getContext('2d');
  const rift=id==='rift',abyss=id==='abyss',params=window.instrumentParams[id],label=k=>k[0].toUpperCase()+k.slice(1);
  const chords=[[0,7,12,19,24],[0,7,12,15,26],[0,5,12,19,26],[0,1,7,13,22]];
@@ -31,23 +31,29 @@ window.createInstrument=({id,read,commit,snapshot,listen,playing,range,take,indi
   return {...p,[params[0]]:50*(1+p.x),[params[1]]:50*(1+p.y),axisX:params[0],axisY:params[1],preset:n,orbit:true,on:false,freeze:false}
  }
  const initial=recipe(0);
+ let legacy,converted;
  function current(){
   const p=read()||initial;
   if(p.axisX)return p;
-  return {...initial,...p,metal:50*(1+p.x),light:50*(1+p.y)}
+  if(legacy!==p){legacy=p;converted={...initial,...p,metal:50*(1+p.x),light:50*(1+p.y)}}
+  return converted
  }
  let solo=false,graph=null,frame=0,visible=false,previous=0,gesture=null;
  const tau=Math.PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
- function point(p,t){
+ function pointBase(p,t){
   if(!p.orbit)return [p.x,p.y];
   const phase=t*tau/(48-44*p.speed/100);
   const x=p.x+.32*Math.sin(phase),y=p.y+.28*Math.sin(phase*.73+1.4);
   if(rift)return [clamp(x,-1,1),clamp(y,-1,1)];
   const d=Math.max(1,Math.hypot(x,y));return [x/d,y/d]
  }
+ let performanceTools;
+ const point=(p,t)=>performanceTools?performanceTools.position(p,t):pointBase(p,t);
  function mapped(t){
   const p=current(),[x,y]=point(p,t);
   const q={...p,[p.axisX]:(x+1)*50,[p.axisY]:(y+1)*50};
+  performanceTools?.blend(p,[x,y],q);
+  modulate(q);
   if(rift&&p.freeze)q.position=p.lock;
   return q
  }
@@ -190,13 +196,18 @@ window.createInstrument=({id,read,commit,snapshot,listen,playing,range,take,indi
    $('Root').options[4].disabled=!p.clip;
    $('Status').textContent=p.root===4?p.clipName+' · '+(Math.floor(p.clip.length*3/4)/44100).toFixed(1)+' s · stored in project':'Use the first 3 s of a file or your latest WAV.'
   }
-  renderDials(p);
+  renderDials(p);performanceTools?.refresh();
   $('Hint').textContent=solo?'Listening solo. Drag to play, or use the arrow keys. '+(p.on?'Press Play to hear it with your loop.':'Turn Layer on to include this sound in your loop.' ):(rift&&p.axisX!=='position'?'Move the pad to play both axes. Freeze holds the current scan position.':help);
   draw()
  }
  function edit(patch,done=true,play=false){
   if(done)snapshot();
   const p={...current(),preset:4,...patch};
+  if(p.morph&&patch.morph===undefined&&Object.keys(patch).some(k=>axes.includes(k)||['axisX','axisY','root','chord'].includes(k)))p.morph=false;
+  if((patch.orbit||patch.x!==undefined)&&!patch.path&&p.path?.enabled)p.path={...p.path,enabled:false};
+  if(!p.morph&&!rift){
+   const radius=Math.max(1,Math.hypot(p.x,p.y));p.x/=radius;p.y/=radius
+  }
   if(play){if(playing())p.on=true;else solo=true}
   commit(p,done);sync()
  }
@@ -216,28 +227,32 @@ window.createInstrument=({id,read,commit,snapshot,listen,playing,range,take,indi
   return {w,h,cx:w/2,cy:(h-32)/2,r:Math.min(w*.409,(h-48)*.444)}
  }
  function move(x,y){
-  if(rift){x=clamp(x,-1,1);y=clamp(y,-1,1)}
-  const d=rift?1:Math.max(1,Math.hypot(x,y));
+  const square=rift||current().morph;
+  if(square){x=clamp(x,-1,1);y=clamp(y,-1,1)}
+  const d=square?1:Math.max(1,Math.hypot(x,y));
+  if(performanceTools.touch(x/d,y/d))return;
   edit({x:x/d,y:y/d,orbit:false},false,true)
  }
+ let recordingDrag=false;
  function drag(e){
-  if(gesture!==e.pointerId)return;
+  if(gesture!==e.pointerId||(recordingDrag&&!performanceTools.armed()))return;
   const b=orb.getBoundingClientRect(),{cx,cy,r}=layout();
   move((e.clientX-b.left-cx)/r,(cy-e.clientY+b.top)/r)
  }
  orb.onpointerdown=e=>{
   if(gesture!==null||e.button!==0)return;
-  snapshot();gesture=e.pointerId;orb.setPointerCapture(gesture);drag(e)
+  recordingDrag=performanceTools.armed();if(!recordingDrag)snapshot();gesture=e.pointerId;orb.setPointerCapture(gesture);drag(e)
  };
  orb.onpointermove=drag;
- orb.onlostpointercapture=e=>{if(gesture===e.pointerId){gesture=null;commit(current(),true)}};
+ orb.onlostpointercapture=e=>{if(gesture===e.pointerId){gesture=null;performanceTools.release();if(!recordingDrag)commit(current(),true);recordingDrag=false}};
  orb.onkeydown=e=>{
   const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1],Home:[0,0]}[e.key];
   if(!delta)return;
-  e.preventDefault();if(!e.repeat)snapshot();
+  e.preventDefault();if(!e.repeat&&!performanceTools.armed())snapshot();
   const [x,y]=e.key==='Home'?[0,0]:point(current(),graph?.time()||0);
-  move(x+delta[0]*.05,y+delta[1]*.05);commit(current(),true)
+  move(x+delta[0]*.05,y+delta[1]*.05);if(!performanceTools.armed())commit(current(),true)
  };
+ orb.onkeyup=()=>performanceTools.release();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const stars=Array.from({length:155},()=>[Math.random(),Math.random(),Math.random()]);
  function draw(){
@@ -250,7 +265,7 @@ window.createInstrument=({id,read,commit,snapshot,listen,playing,range,take,indi
   }
   const p=current(),t=audible()?graph.time():0,[x,y]=point(p,t),u=reduced.matches?0:t;
   const q=mapped(t),bins=audible()?graph.spectrum():null;
-  $('Read').textContent=p.axisX.toUpperCase()+' '+Math.round(q[p.axisX])+' · '+p.axisY.toUpperCase()+' '+Math.round(q[p.axisY]);
+  $('Read').textContent=p.morph?'DNA · '+Math.round((1+x)*50)+' / '+Math.round((1-y)*50):p.axisX.toUpperCase()+' '+Math.round(q[p.axisX])+' · '+p.axisY.toUpperCase()+' '+Math.round(q[p.axisY]);
   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
   for(const [a,b,v] of stars){ctx.fillStyle='rgba(195,225,255,'+v*.63+')';ctx.fillRect(a*w,b*h,v+0.5,v+0.5)}
   ctx.translate(cx,cy);
@@ -324,6 +339,7 @@ window.createInstrument=({id,read,commit,snapshot,listen,playing,range,take,indi
   ctx.beginPath();ctx.ellipse(0,0,r*1.2,r*.46,0,0,tau);ctx.strokeStyle='#e7fcff88';ctx.stroke();
   circle(r*1.2*Math.cos(u*.19+3),r*.46*Math.sin(u*.19+3),2.6,'white',true);ctx.restore();
   }
+  performanceTools.paint(ctx,r,x,y);
   const a=x*r,b=-y*r;
   ctx.shadowBlur=14;ctx.shadowColor='#ff6428';circle(a,b,7,'#ff632b',true);ctx.shadowBlur=0;
   ctx.lineWidth=1.5;circle(a,b,12,'white');circle(a,b,2,'white',true)
@@ -334,6 +350,8 @@ window.createInstrument=({id,read,commit,snapshot,listen,playing,range,take,indi
  }
  new ResizeObserver(draw).observe(orb);
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;draw()}).observe(orb);
+ const getTime=()=>audible()&&graph?graph.time():0;
+ performanceTools=window.enginePerformance({id,current,recipe,commit,snapshot,sync,clock,getTime,playing,audible,pointBase,draw,edit});
  sync();
- return {sync,audible,endPreview(){if(solo){solo=false;sync()}},transport(){solo=false;if(!current().on)graph?.power(false,true);sync()},destroy(){solo=false;graph?.destroy()}}
+ return {sync,audible,layer:()=>current().on,position:()=>point(current(),getTime()),endPreview(){performanceTools.cancel();if(solo){solo=false;sync()}},transport(){solo=false;if(!current().on)graph?.power(false,true);sync()},destroy(){performanceTools.cancel();solo=false;graph?.destroy()}}
 };

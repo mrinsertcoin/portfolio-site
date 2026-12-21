@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
-const ids=['exo','abyss','rift'],names=['Exosphere','Abyss','Rift'],axes=window.instrumentParams;
+const ids=Object.keys(window.instrumentParams),names=['Exosphere','Abyss','Rift',...Object.values(foundry).map(d=>d.name)],axes=window.instrumentParams;
 const clamp=(v,l=0,h=1)=>Math.max(l,Math.min(h,v)),mod=(x,m)=>((x%m)+m)%m;
 const letters='ABCD',span=[.25,.5,1,2,4],grid=[0,4,8,16,32];
 const weights=([x,y])=>[(1-x)*(1+y)/4,(1+x)*(1+y)/4,(1-x)*(1-y)/4,(1+x)*(1-y)/4];

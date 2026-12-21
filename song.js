@@ -89,7 +89,17 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
  });
  $('quickSong').onclick=()=>change(()=>{
   parts=[['Intro',4,[0,3,4]],['Groove',8,[0,1,2,3,4,5]],['Break',4,[1,3,4]],['Drop',8,[0,1,2,3,4,5]],['Outro',4,[0,3]]].map(([label,n,active])=>{
-   const p=section(current(),label,n);p.patch.tracks.forEach((t,i)=>t.mute||=!active.includes(i));return p
+   const p=section(current(),label,n);p.patch.tracks.forEach((t,i)=>t.mute||=!active.includes(i));
+   const q=p.patch;
+   if(q.hats?.on){
+    const idx=['Intro','Groove','Break','Drop','Outro'].indexOf(label);
+    q.hats.values[4]=Math.min(100,q.hats.values[4]*[.28,1,.6,1.55,.44][idx]);
+    q.hats.values[4]=Math.round(q.hats.values[4]);
+    if(q.punch?.on&&idx===3)q.punch.values[1]=Math.min(100,q.punch.values[1]+18);
+    for(const id of Object.keys(instrumentParams))if(q[id]?.on)q[id].level=Math.min(100,Math.round(q[id].level*[.39,1,1.44,1,.17][idx]));
+    q.tone=Math.round(q.tone*[.71,1,.83,1,.57][idx])
+   }
+   return p
   });selected=0
  });
  $('earlier').onclick=()=>move(selected,selected-1);$('later').onclick=()=>move(selected,selected+1);
@@ -131,9 +141,15 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
     if(t.melody)ok(arr(t.melody,2)&&t.melody.every(r=>arr(r,16)&&r.every(x=>x===null||integer(x,0,7))))
    });
    ok(range(p.transpose??0,-12,12));
-   if(p.sampleTuning)ok(arr(p.sampleTuning,4)&&p.sampleTuning.every(x=>range(x,-12,12)));
+   if(p.sampleTuning)ok((arr(p.sampleTuning,4)||arr(p.sampleTuning,8))&&p.sampleTuning.every(x=>range(x,-12,12)));
    if(p.motion)ok(Array.isArray(p.motion.frames)&&[16,32,64].includes(p.motion.frames.length)&&p.motion.frames.every(frame));
    window.validatePerformance(p,ok);
+   for(const k of ['low','hats','punch','master']){
+    const unit=p[k];if(!unit)continue;
+    ok(typeof unit.on==='boolean'&&arr(unit.values,k==='master'?4:6)&&unit.values.every((v,i)=>k==='master'&&i<3?range(v,-9,9):range(v,0,100)))
+   }
+   ok(!p.focus||Object.hasOwn(instrumentParams,p.focus)&&p[p.focus]?.on);
+   ok(p.tracks.every(t=>range(t.bass??0,-12,12)&&range(t.air??0,-12,12)));
    if(p.jungle){
     const j=p.jungle;
     const forest=j.version===2;

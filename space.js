@@ -4,32 +4,13 @@ window.instrumentParams={
  abyss:['pressure','depth','breath','fracture','speed','width','chamber','mass','swell','level'],
  rift:['position','density','size','spray','speed','width','space','pitch','jitter','level']
 };
-window.createInstrument=({id,clock,modulate,read,commit,snapshot,listen,playing,range,take,indicator})=>{
+window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,listen,playing,range,take,indicator})=>{
  const $=key=>document.getElementById(id+key),orb=$('Orb'),ctx=orb.getContext('2d');
  const rift=id==='rift',abyss=id==='abyss',params=window.instrumentParams[id],label=k=>k[0].toUpperCase()+k.slice(1);
  const chords=[[0,7,12,19,24],[0,7,12,15,26],[0,5,12,19,26],[0,1,7,13,22]];
  const names='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ');
- const recipes=rift?[
-  [0,0,-.55,.25,68,16,24,76,59,50,5,60],
-  [1,2,-.37,.64,28,47,45,95,78,67,15,53],
-  [2,1,.24,.1,89,29,18,73,71,24,9,65],
-  [3,3,.54,.42,44,63,38,86,59,42,38,55]
- ]:abyss?[
-  [38,0,-.31,.53,50,14,24,62,81,75,47,61],
-  [33,1,-.58,.74,76,22,18,83,92,91,67,68],
-  [41,2,.49,-.08,37,33,39,62,76,32,28,45],
-  [36,3,.73,.49,62,79,51,78,68,64,34,52]
- ]:[
-  [38,0,-.42,.05,30,18,24,76,69,32,55,44],
-  [45,1,.28,.12,54,10,37,85,78,23,71,41],
-  [48,3,.68,.44,22,25,48,68,82,44,63,33],
-  [33,2,-.26,-.32,75,73,53,92,55,61,84,48]
- ];
- const keys=['root','chord','x','y',...params.slice(2)];
- function recipe(n){
-  const p=Object.fromEntries(keys.map((k,i)=>[k,recipes[n][i]]));
-  return {...p,[params[0]]:50*(1+p.x),[params[1]]:50*(1+p.y),axisX:params[0],axisY:params[1],preset:n,orbit:true,on:false,freeze:false}
- }
+ const spec=window.foundry[id];
+ const recipe=n=>engineRecipe(id,n);
  const initial=recipe(0);
  let legacy,converted;
  function current(){
@@ -124,7 +105,7 @@ window.createInstrument=({id,clock,modulate,read,commit,snapshot,listen,playing,
   }
   return {spectrum(){meter.getByteFrequencyData(bins);return bins},context:ac,power,destroy,time:()=>ac.currentTime-start}
  }
- const low=abyss?29:33;
+ const low=abyss||spec?29:33;
  if(rift){
   ['Choir','Chimes','Steel','Embers','My clip'].forEach((name,i)=>$('Root').add(new Option(name,i)));
   $('Import').onclick=()=>$('File').click();
@@ -152,7 +133,7 @@ window.createInstrument=({id,clock,modulate,read,commit,snapshot,listen,playing,
    finally{$('Import').disabled=$('Take').disabled=false}
   }
   $('Freeze').onclick=()=>edit({freeze:!current().freeze,lock:mapped(graph?.time()||0).position})
- }else for(let i=low;i<=(abyss?48:60);i++)$('Root').add(new Option(names[i%12]+(Math.floor(i/12)-1),i));
+ }else for(let i=low;i<=(abyss||spec?48:60);i++)$('Root').add(new Option(names[i%12]+(Math.floor(i/12)-1),i));
  const axes=params.slice(0,-1);
  for(const axis of ['X','Y']){
   const control=$(axis),key='axis'+axis,other=axis==='X'?'axisY':'axisX';
@@ -176,11 +157,11 @@ window.createInstrument=({id,clock,modulate,read,commit,snapshot,listen,playing,
   }
   dials.forEach(d=>d.sync())
  }
- const audible=()=>playing()?current().on:solo;
+ const audible=()=>playing()?current().on&&allowed():solo;
  const help=$('Hint').textContent;
  function sync(){
   const p=current(),active=audible();
-  if(active&&!graph)graph=id==='exo'?synth(...listen()):window.buildInstrument(id,...listen(),mapped,()=>{graph=null});
+  if(active&&!graph)graph=spec?window.newVoice(id,...listen(),mapped,()=>{graph=null},clock,tempo):id==='exo'?synth(...listen()):window.buildInstrument(id,...listen(),mapped,()=>{graph=null});
   graph?.power(active);
   $('Listen').disabled=playing();
   $('Listen').textContent=solo?'■ Stop':'▶ Listen';
@@ -220,7 +201,7 @@ window.createInstrument=({id,clock,modulate,read,commit,snapshot,listen,playing,
  $('Generate').onclick=()=>{
   const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),a=Math.random()*tau,r=.8*Math.sqrt(Math.random());
   const patch=Object.fromEntries(axes.map(k=>[k,rand(12,86)]));
-  edit({...patch,root:rift?current().root:rand(low,abyss?44:55),chord:rand(0,3),x:r*Math.cos(a),y:r*Math.sin(a),orbit:true,freeze:false},true,true)
+  edit({...patch,root:rift?current().root:rand(low,abyss||spec?44:55),chord:rand(0,3),x:r*Math.cos(a),y:r*Math.sin(a),orbit:true,freeze:false},true,true)
  };
  function layout(){
   const w=orb.clientWidth,h=orb.clientHeight;
@@ -273,7 +254,8 @@ window.createInstrument=({id,clock,modulate,read,commit,snapshot,listen,playing,
    ctx.beginPath();ctx.arc(a,b,radius,0,tau);
    if(fill){ctx.fillStyle=color;ctx.fill()}else{ctx.strokeStyle=color;ctx.stroke()}
   }
-  if(abyss){
+  if(spec)window.paintVoice(id,ctx,r,q,u,bins,reduced.matches?0:graph?.flash()||0,clock(u));
+  else if(abyss){
    const heat=q.pressure*.01,warp=q.fracture*.01;
    const glow=ctx.createRadialGradient(0,0,r*.17,0,0,r*1.34);
    ['#ffcc7b','#f1500d82','#81200966','#13060800'].forEach((c,i)=>glow.addColorStop([0,.13,.55,1][i],c));
@@ -353,5 +335,31 @@ window.createInstrument=({id,clock,modulate,read,commit,snapshot,listen,playing,
  const getTime=()=>audible()&&graph?graph.time():0;
  performanceTools=window.enginePerformance({id,current,recipe,commit,snapshot,sync,clock,getTime,playing,audible,pointBase,draw,edit});
  sync();
- return {sync,audible,layer:()=>current().on,position:()=>point(current(),getTime()),endPreview(){performanceTools.cancel();if(solo){solo=false;sync()}},transport(){solo=false;if(!current().on)graph?.power(false,true);sync()},destroy(){performanceTools.cancel();solo=false;graph?.destroy()}}
+ return {sync,audible,defaults:()=>recipe(0),meter:()=>graph?.spectrum(),layer:()=>current().on,position:()=>point(current(),getTime()),endPreview(){performanceTools.cancel();if(solo){solo=false;sync()}},transport(){solo=false;if(!current().on)graph?.power(false,true);sync()},destroy(){performanceTools.cancel();solo=false;graph?.destroy()}}
+};
+
+window.engineRecipe=(id,n)=>{
+ const spec=window.foundry[id],rift=id==="rift",abyss=id==="abyss",params=instrumentParams[id];
+ const recipes=spec?spec.rows:rift?[
+  [0,0,-.55,.25,68,16,24,76,59,50,5,60],
+  [1,2,-.37,.64,28,47,45,95,78,67,15,53],
+  [2,1,.24,.1,89,29,18,73,71,24,9,65],
+  [3,3,.54,.42,44,63,38,86,59,42,38,55]
+ ]:abyss?[
+  [38,0,-.31,.53,50,14,24,62,81,75,47,61],
+  [33,1,-.58,.74,76,22,18,83,92,91,67,68],
+  [41,2,.49,-.08,37,33,39,62,76,32,28,45],
+  [36,3,.73,.49,62,79,51,78,68,64,34,52]
+ ]:[
+  [38,0,-.42,.05,30,18,24,76,69,32,55,44],
+  [45,1,.28,.12,54,10,37,85,78,23,71,41],
+  [48,3,.68,.44,22,25,48,68,82,44,63,33],
+  [33,2,-.26,-.32,75,73,53,92,55,61,84,48]
+ ];
+ const keys=['root','chord','x','y',...params.slice(2)];
+ function recipe(n){
+  const p=Object.fromEntries(keys.map((k,i)=>[k,recipes[n][i]]));
+  return {...p,[params[0]]:50*(1+p.x),[params[1]]:50*(1+p.y),axisX:params[0],axisY:params[1],preset:n,orbit:true,on:false,freeze:false}
+ }
+ return recipe(n)
 };

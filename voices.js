@@ -1,12 +1,12 @@
 // Original one-shots. Render once, then reuse the PCM across audio contexts.
 const voiceBank=(()=>{
  const names=[
- ['Abyss','Sub 808','Piston','Cavern','Seismic','Volt'],
- ['Log drum','Tabla','Udu','Surdo','Talking drum','Timbale'],
- ['Break snare','Jungle rim','Palm slap','Dub crack','Whip','Steel snare'],
- ['Caxixi','Rainstick','Cabasa','Cicada','Tin hat','Seed pod'],
- ['Cowbell','Temple','Gamelan','Glass bell','Church','Kalimba'],
- ['Area 51','Warp','Sonar','Neuro','Hive','Quasar']
+ ['Abyss','Sub 808','Piston','Cavern','Seismic','Volt','Vault','Gabber','Submarine','Knuckle'],
+ ['Log drum','Tabla','Udu','Surdo','Talking drum','Timbale','Skin drum','Clay pot','Floor tom','Dundun'],
+ ['Break snare','Jungle rim','Palm slap','Dub crack','Whip','Steel snare','Crowd clap','Dust rim','Wire brush','Slamming gate'],
+ ['Caxixi','Rainstick','Cabasa','Cicada','Tin hat','Seed pod','Silk hat','Crash ride','Sand shaker','Split metal'],
+ ['Cowbell','Temple','Gamelan','Glass bell','Church','Kalimba','Anvil','Bamboo','Ice lens','Copper gong'],
+ ['Area 51','Warp','Sonar','Neuro','Hive','Quasar','Rubber sub','Formant','Vacuum','Static stab']
  ];
  const outputRate=44100,rate=outputRate*2,tau=Math.PI*2,cache=new Map();
  // Half-band FIR. Generate nonlinear voices at twice the rate and remove
@@ -28,7 +28,7 @@ const voiceBank=(()=>{
   return out
  }
  function render(r,v){
-  const key=r*10+v;
+  const key=r*16+v;
   if(cache.has(key))return cache.get(key);
   let seed=1057+key;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -50,7 +50,41 @@ const voiceBank=(()=>{
     x[j]+=a*y*Math.exp(-n/(d*rate))*Math.min(1,n/24)
    }
   }
-  if(r===0){
+  if(v>=6){
+   const b=v-6;
+   if(r===0){
+    const f=[43.65,49,32.7,55][b],decay=[.18,.149,.245,.096][b],sweep=[162,228,106,214][b];
+    for(let n=1;n<=5;n++)tone(n*f,[1,.27,.15,.082,.048][n-1],decay/(1+.38*(n-1)),n*sweep,[.011,.008,.019,.006][b]);
+    hiss(3700,.23,.004);tone(132,.23,.019,424,.005);
+    for(let j=0;j<x.length;j++)x[j]=Math.tanh(x[j]*[1.6,4.7,1.12,2.1][b])
+   }else if(r===1){
+    const f=[164,231,96,79][b];
+    [1,1.58,2.14,3.21].forEach((m,i)=>tone(f*m,1/(1+i),(.132-b*.009)/(1+.44*i),f*.46,.018));
+    hiss(1480,.41,.023);if(b===1)tone(390,.41,.056,-176,.021,.01);
+    if(b===3)tone(112,.46,.075,72,.015,.062)
+   }else if(r===2){
+    for(let i=0;i<[9,1,25,4][b];i++){
+     const at=rand()*[.046,.003,.121,.016][b];hiss(1700+rand()*3600,1.2,.009+rand()*.026,at,1.8);
+    }
+    hiss(6900,.61,[.08,.014,.078,.099][b]);tone([300,436,191,133][b],.53,.042,104,.01);
+    if(b===3)tone(220,.45,.11,37,.02,.009,3.9,1.29)
+   }else if(r===3){
+    const d=[.028,.105,.019,.052][b];
+    for(let i=0;i<17;i++)tone(3510+rand()*9850,.09+rand()*.046,d*(.5+rand()*.9),30,.005,rand()*.002,.54,1.44);
+    hiss(9600,1,d);hiss(5900,.45,d*.47);
+    if(b===2)for(let i=0;i<25;i++)hiss(5000+rand()*4800,.57,.005,rand()*.085);
+    if(b===3)hiss(7400,.72,.041,.045)
+   }else if(r===4){
+    const f=[369.99,587.33,739.99,196][b];
+    [1,1.007,1.51,2.72,3.9,4.26,6.83].forEach((m,i)=>tone(m*f,(i?.52:1)/(1+.29*i),[.14,.048,.29,.34][b]/(1+.2*i),b===3?-19:3,.09));
+    hiss(4300,.62,.007)
+   }else{
+    if(!b){tone(49,1,.136,38,.016);tone(98,.32,.067,76,.016);tone(147,.15,.075)}
+    if(b===1)for(let j=1;j<=16;j++)tone(j*55,.09+Math.exp(-((j-6)**2)/3)*.65,.145,j*19,.046);
+    if(b===2){tone(73.42,.84,.19,210,.078,0,3.5,1.41);hiss(680,.78,.135)}
+    if(b===3)for(const m of [1,1.1892,1.498,1.782])for(let i=1;i<=8;i++)tone(146.83*m*i,.5/i,.092,2,.07,0,.4,1.98)
+   }
+  }else if(r===0){
    const f=[36.71,41.2,46.25,43.65,32.7,49][v],d=[.163,.23,.085,.136,.188,.106][v];
    const bend=[117,76,182,112,105,215][v],speed=[.014,.018,.009,.018,.015,.007][v];
    tone(f,1,d,bend,speed);tone(f*2,.24,d*.87,bend*2,speed);tone(f*3,.095,d*.6,bend*3,speed);
@@ -115,7 +149,7 @@ const voiceBank=(()=>{
  function sample(ctx,r,v,speed=1){
   // Use a bounded set of prefiltered versions for upward transposition.
   const band=Math.max(0,Math.ceil(2*Math.log2(speed*outputRate/ctx.sampleRate)));
-  const key=(r*10+v)*16+band;
+  const key=(r*16+v)*16+band;
   if(!buffers.has(key)){
    const data=render(r,v),buffer=ctx.createBuffer(1,data.length,outputRate);
    const pcm=buffer.getChannelData(0);pcm.set(data);

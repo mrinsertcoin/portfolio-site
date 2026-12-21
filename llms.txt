@@ -6,8 +6,8 @@
 
 - [About Linus](https://www.linusrfloyd.de/#about): Background and interests.
 - [Selected projects](https://www.linusrfloyd.de/#projects): Project descriptions and repository links.
-- [Loop Studio](https://www.linusrfloyd.de/#studio): A Web Audio techno sequencer with two patterns, six tracks, a mixer, live effects and original samples.
-- [Motion Lab](https://www.linusrfloyd.de/#motion): An exploded sequencer, nested zoom and interactive type.
+- [Loop Studio](https://www.linusrfloyd.de/#studio): A Web Audio techno sequencer with six tracks, nine sound engines, a mixer, original samples, song arrangement and stereo WAV recording.
+- [Motion Lab](https://www.linusrfloyd.de/#motion): Audio-reactive visuals linked to Loop Studio, an exploded sequencer, nested zoom and interactive type.
 - [Game Studio](https://www.linusrfloyd.de/#games): Two browser games with keyboard and touch controls.
 - [Contact](https://www.linusrfloyd.de/#contact): Email and GitHub.
 

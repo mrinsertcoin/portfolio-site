@@ -1,111 +1,55 @@
 (()=>{
 'use strict';
-const by=id=>document.getElementById(id),screen=by('signalArt'),stage=by('stage'),c=screen.getContext('2d'),tau=2*Math.PI;
+const by=id=>document.getElementById(id),stage=by('stage'),tau=2*Math.PI;
+let screen=by('signalArt'),gpu;
+try{gpu=createSpectra(screen)}catch(error){
+ console.warn(error);const backup=screen.cloneNode();screen.replaceWith(backup);screen=backup
+}
+const c=gpu?null:screen.getContext('2d');
+screen.addEventListener('webglcontextrestored',()=>{gpu=createSpectra(screen);draw()});
 const {sin,cos,pow,abs}=Math;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let paused=reduce.matches,active=false,visible=false,raf=0,scene=0,clock=1.5,last=0,w,h;
 let x=0,y=0,tx=0,ty=0,bass=0,mid=0,hi=0,kick=0,shift=0,energy=1;
 function size(){
  if(!screen.clientWidth)return;
- const d=Math.min(devicePixelRatio,1.7,1600/screen.clientWidth);
+ const d=Math.min(Math.max(1,devicePixelRatio),2.5,3840/screen.clientWidth,Math.sqrt(8450000/(screen.clientWidth*screen.clientHeight)));
  w=screen.clientWidth;h=screen.clientHeight;
- screen.width=w*d;screen.height=h*d;c.setTransform(d,0,0,d,0,0);draw()
+ screen.width=w*d;screen.height=h*d;c?.setTransform(d,0,0,d,0,0);draw()
 }
-const colors=(hue,l,a)=>'hsla('+hue+',100%,'+l+'%,'+a+')';
-function stroke(hue,l,a,width){
- c.strokeStyle=colors(hue+shift,l,a);c.lineWidth=width;c.stroke()
-}
-function glow(x,y,r,hue,a){
- const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,colors(hue+shift,52,a));g.addColorStop(.4,colors(hue+shift,35,a*.48));g.addColorStop(1,'transparent');
- c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
-}
-// Closed filaments orbit a trefoil in perspective, each with a different phase.
-function nervous(t){
- const rot=t*.51+x*1.6,tilt=.64*sin(t*.4)+y*1.2,cr=cos(rot),sr=sin(rot),ct=cos(tilt),st=sin(tilt);
- glow(0,0,1.42,265,.32);
- const n=w<600?46:68,steps=180;
- for(let j=0;j<n;j++){
-  const f=j/n,phase=f*tau,hot=pow(.5+.5*cos(phase*3+t*2),6);
-  c.beginPath();
-  for(let i=0;i<=steps;i++){
-   const a=tau*i/steps,b=3*a+t*.43,p=2*a,twist=7*a+phase+t;
-   const width=.14+.065*sin(5*a+2*t)+.06*mid+.04*hi*sin(17*a+phase);
-   const r=.68+.29*cos(b)+width*cos(twist)+.16*kick;
-   const u=r*cos(p),v=r*sin(p),z=.36*sin(b)+width*sin(twist);
-   const X=u*cr-z*sr,Z=u*sr+z*cr,Y=v*ct-Z*st;
-   const depth=3.1/(3.6+Z*ct+v*st);
-   c.lineTo(X*depth,Y*depth)
-  }
-  stroke(172+172*f+26*sin(t*.34),54+26*hot,.23+.48*hot,hot>.85?.004:.0018)
- }
-}
-// Polar tunnel. Every ring has its own depth, aperture, twist and spectral teeth.
-function vortex(t){
- const count=w<600?39:60;
- const bx=.31*sin(t*.65)+x*.45,by=.26*cos(t*.45)+y*.42;
- glow(bx,by,.58,355,.5);
- for(let j=count-1;j>=0;j--){
-  const z=(j+1-(t*5%1))/count,r=.112/(z+.017)*(1+.17*kick);
-  if(r>3.7)continue;
-  const cx=bx+.33*sin(z*7-t*.65)-.25*r*bx,cy=by+.27*cos(z*5+t*.45)-.32*r*by;
-  const twist=z*5+t*.47,hue=14+52*z+185*pow(.5+.5*cos(z*15-t),5);
-  c.beginPath();
-  for(let k=0;k<=144;k++){
-   const a=tau*k/144,tangent=a+twist;
-   const q=r*(1+(.09+mid*.12)*cos(6*a+z*5)+.043*cos(12*a+t+z*13)+(k%3===0?.025+.065*hi:0));
-   c.lineTo(cx+q*cos(tangent),cy+q*sin(tangent))
-  }
-  const bright=.5+.5*cos(z*39+t*.7);
-  stroke(hue,47+bright*24,(.24+.66*bright)*(1-z*z),.0025+.006*r);
-  for(let k=0;k<12;k++){
-   const a=tau*k/12+twist,q=r*(1.12+.05*sin(k*7+t));
-   c.fillStyle=colors(hue+shift,72,.72*(1-z));c.fillRect(cx+cos(a)*q,cy+sin(a)*q,.013*r+.003,.013*r+.003)
-  }
- }
-}
-function iris(t){
- const open=.235+.066*sin(t*1.4)+kick*.14;
- glow(0,0,1.27,174,.37);
- const n=w<600?240:380;
- for(let j=0;j<n;j++){
-  const f=j/n,a=f*tau,seed=sin(j*713.24),b=sin(9*a+t*.67),edge=.78+.15*b+.14*seed+.24*bass;
-  c.beginPath();
-  for(let k=0;k<=34;k++){
-   const q=k/34,r=open+(edge-open)*q;
-   const bend=a+.31*sin(5*q+t*.6+a*4)*q+.2*sin(9*a-t)*q+.038*sin(16*q+seed+t*2)*(1+hi);
-   c.lineTo(cos(bend)*r*(1.18+mid*.19),sin(bend)*r)
-  }
-  stroke(168+seed*28+105*pow(.5+.5*b,4),55+seed*23,.35+seed*.19,.003+.002*seed)
- }
- for(let j=0;j<20;j++){
-  c.beginPath();
-  for(let i=0;i<=240;i++){
-   const a=tau*i/240,r=open+.006*j+.014*sin(19*a-t+j*.27)+.013*sin(9*a+2*t);
-   c.lineTo(cos(a)*r*(1.18+mid*.19),sin(a)*r)
-  }
-  stroke(25+2*j,66,.42,.003)
- }
- c.globalCompositeOperation='source-over';c.fillStyle='#020309';c.beginPath();c.ellipse(0,0,open*1.08,open*.92,0,0,tau);c.fill();
- c.globalCompositeOperation='lighter';glow(-open*.48,-open*.45,.09,186,.72)
-}
+// Vector fallback for devices without WebGL 2.
 function draw(){
- if(!active||!w)return;
+ if(!active||!w||!visible)return;
  const t=clock;
- c.save();c.fillStyle='#05050c';c.fillRect(0,0,w,h);
- c.translate(w*.5,h*.5);const scale=Math.min(w*.4,h*.44);
- c.scale(scale,scale);c.globalCompositeOperation='lighter';
- const span=w/scale,H=h/scale;
- for(let j=0;j<460;j++){
-  const a=j*2.39996,r=(j*.41421356+t*.016)%1;
-  c.fillStyle=colors(193+shift+j%95,70,.15+.42*r);const d=.002+.007*r*(1+hi);
-  c.fillRect(cos(a)*r*span*.66,sin(a)*r*H*.72,d,d)
- }
- c.translate(.16*x,.14*y);c.rotate(.06*sin(t)+x*.19);
- if(scene===0)nervous(t);else if(scene===1)vortex(t);else iris(t);
- // Faint pressure fronts track the actual kick envelope.
- if(kick>.035){
-  c.beginPath();c.arc(0,0,.68+(1.6-kick)*.74,0,tau);
-  stroke(190,72,.19*kick,.004)
+ if(gpu)return gpu(scene,t,x,y,bass,mid,hi,kick,shift);
+ c.save();c.fillStyle='#070612';c.fillRect(0,0,w,h);
+ c.translate(w*.5,h*.5);c.scale(h*.5,h*.5);
+ c.rotate(x*.38);c.globalCompositeOperation='lighter';
+ const count=[175,54,164][scene];
+ for(let j=0;j<count;j++){
+  const a=j/count,u=a*tau+t*.56;
+  c.beginPath();
+  if(scene===1){
+   const z=1+((j-t*3)%count+count)%count,r=9*(1+bass*.14)/z;
+   for(let i=0;i<=8;i++){
+    const l=i*tau/8+(z+t*3)*.094;
+    c.lineTo(r*cos(l)+.15*sin(z*.3+t),r*sin(l)+.24*y)
+   }
+  }else if(!scene){
+   for(let i=0;i<=384;i++){
+    const l=i*tau/384;
+    const r=.4+.53*a+.16*sin(5*l+u)+.17*cos(3*l-t*.3)+.052*sin(11*l+a*12+t)+.11*kick;
+    c.lineTo(r*cos(l)*1.28,r*sin(l)+.23*y)
+   }
+   c.closePath()
+  }else for(let i=0;i<=300;i++){
+   const k=(i/150-1)*w/h;
+   c.lineTo(k,.25*y+(.29+.19*bass)*sin(k*3+u)+.19*sin(k*5-2*u)+.09*sin(k*11+u*2+mid))
+  }
+  const hue=scene===1?202+154*sin(j*.8):170+159*a;
+  c.strokeStyle='hsla('+(hue+shift)+',96%,'+(48+hi*18)+'%,'+(scene===1?.71:.25+.13*sin(8*u))+')';
+  c.lineWidth=(scene===1?3:1.55)/h;c.stroke();
+  if(j%4===0){c.globalAlpha=.115;c.lineWidth=.024;c.stroke();c.globalAlpha=1}
  }
  c.restore()
 }
@@ -158,7 +102,7 @@ screen.onpointermove=e=>{
 screen.onpointerdown=e=>{screen.setPointerCapture(e.pointerId);screen.onpointermove(e)};
 screen.onlostpointercapture=screen.onpointerleave=()=>{tx=ty=0};
 new ResizeObserver(size).observe(screen);
-new IntersectionObserver(([e])=>{visible=e.isIntersecting;request()}).observe(stage);
+new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible)draw();request()}).observe(stage);
 new MutationObserver(labels).observe(by('play'),{childList:true});
 by('preset').addEventListener('change',labels);by('tempo').addEventListener('input',labels);
 document.addEventListener('lfvisual',()=>{

@@ -214,6 +214,12 @@ function describe(el){
  const key=el.dataset.space||el.dataset.tool||el.id;
  if(el.dataset.parameter){
   const help={
+   torque:'Increase the rotor rate and FM depth.',heat:'Open the exhaust filter.',grit:'Push the rotor through saturation.',impact:'Lengthen the industrial hits.',pulse:'Increase amplitude modulation.',steel:'Spread the FM ratios apart.',
+   rings:'Move from harmonic overtones to glassy partials.',collision:'Increase the density of bell strikes.',mallet:'Sharpen the attack of the struck partials.',shimmer:'Bring out the upper partials.',decay:'Set how long each note rings out.',
+   cutoff:'Open the acid filter.',resonance:'Emphasize the cutoff frequency.',slide:'Glide between pitches.',accent:'Emphasize syncopated steps.',squash:'Push the phrase into saturation.',
+   shade:'Shape the brightness of chord stabs.',feedback:'Feed more echoes back into the delay.',stabs:'Change chord density.',spread:'Widen the chord voicing.',tape:'Add pitch movement to echoes.',
+   vowel:'Move between vocal formants.',harmony:'Blend the upper voices into the choir.',vibrato:'Increase the depth of pitch modulation.',bloom:'Shape the choral swell.',
+   flock:'Increase the density of calls.',altitude:'Shift the calls higher.',bend:'Bend each call through a wider pitch interval.',scatter:'Spread the calls apart.',trill:'Add rapid pitch modulation.',length:'Stretch each call.',
    pressure:'Drive the pipes into saturation and open the filter.',depth:'Shift the balance toward low pipe harmonics.',mass:'Slow the response of the pipes to movement.',chamber:'Send the pipes into a long stone chamber.',fracture:'Detune the partials for a rough, unstable ensemble.',breath:'Add a stream of filtered air through the pipes.',
    position:'Scan from the beginning of the source to the end.',density:'Set how many grains start per second.',size:'Stretch the duration of individual grains.',spray:'Scatter the grains around your scan position.',jitter:'Vary grain timing and pitch.',pitch:'Tune the grains from one octave down to one up. 50% is the original pitch.',
    metal:'Increase metallic overtones.',light:'Open the low-pass filter to brighten the sound.',speed:'Change orbit speed and the rate of internal movement.',swell:'Control how slowly the layer fades in.',level:'Balance this instrument against the rest of the studio.',width:'Spread the sound across the stereo field.',space:'Send the sound into stereo reverb.'
@@ -221,7 +227,11 @@ function describe(el){
   if(help[el.dataset.parameter])return help[el.dataset.parameter]
  }
  if(topics[key])return topics[key];
- const part=key.match(/^(exo|abyss|rift)(.+)$/);
+ if(Object.hasOwn(foundry,key))return foundry[key].hint;
+ if(Object.hasOwn(tools30,key))return tools30[key].tip;
+ if(key==='layers')return 'Blend the nine instruments, switch layers on, or solo an engine.';
+ if(key==='master')return 'Polish the whole mix with three bands of EQ and adjustable compression.';
+ const part=key.match(/^(exo|abyss|rift|reactor|prism|acid|relay|choir|swarm)(.+)$/);
  if(part){
   const suffix=part[2];
   if(['X','Y'].includes(suffix))return 'Assign a parameter to the '+suffix+' axis. Choosing the other axis’s parameter swaps them. The previous parameter returns as a slider.';
@@ -237,9 +247,9 @@ function describe(el){
  if(el.closest('#noteRoll'))return 'Set the pitch for this step. Higher rows play higher notes. Tap a note again to erase it.';
  if(el.closest('#halves'))return 'Show this half of the 16-step bar on a narrow screen. Playback still uses all 16 steps.';
  if(el.closest('#locks'))return 'Protect this track’s sound and rhythm from Generate, Mutate and Evolve.';
- if(el.closest('#voices'))return palette[$('instrument').selectedIndex][idx]+' Select it with playback stopped to preview.';
+ if(el.closest('#voices'))return (palette[$('instrument').selectedIndex][idx]||el.textContent+' · Night shift voice.')+' Select it with playback stopped to preview.';
  if(el.closest('#scenePads'))return 'An empty slot saves your loop. Tap a saved slot to recall it on the next bar, or tap again to cancel the queue.';
- if(el.closest('#oneshots'))return ['A tempo-linked hand drum fill.','A short chord that works well with Dub echo.','A sharp electronic accent.','A tempo-linked sweep for transitions.'][idx]+' Triggers on the next step during playback. Tune it in Sound → Instruments.';
+ if(el.closest('#oneshots'))return ['A tempo-linked hand drum fill.','A short chord that works well with Dub echo.','A sharp electronic accent.','A tempo-linked sweep for transitions.','A rolling tuned drum fill.','A detuned stereo bell.','A diving call with dotted repeats.','A suspended stereo chord.'][idx]+' Triggers on the next step during playback. Tune it in Sound → Instruments.';
  if(el.closest('#repeatKeys'))return 'Hold to repeat this fraction of a bar. Release to return to the groove. Shorter fractions make faster rolls.';
  if(el.closest('#songStrip'))return 'Select this section to change its tracks and length. Drag it or use the arrow buttons to reorder.';
  if(el.closest('#partTracks'))return 'Lit tracks play in this section. Toggle a track here without changing the source loop.';

@@ -4,9 +4,9 @@ window.tensionSpec={
  types:['Ferry hawser','Dry fibers','Dock strain','Deep braid'],
  presets:['Mooring line','Old hemp','Saltwater','Heavy tow'],
  keys:['pressure','friction','body','fibers','speed','width','space','strain','recoil','level'],
- hint:'Right sets the target pressure. Up adds friction. Listen starts with slack. Release lets go, then Pull again starts a fresh draw.',
- rows:[[34,0,.72,.44,72,65,41,68,17,68,42,72],[39,1,.43,.78,48,92,55,78,13,48,53,64],
-       [32,2,.56,-.12,87,46,24,57,28,58,33,78],[30,3,.89,.24,94,62,18,85,23,89,61,73]]
+ hint:'Right sets the target pressure. Up adds friction. One dry pull, then silence. Release lets go, then Pull again starts a fresh draw.',
+ rows:[[34,0,.72,.44,72,65,41,68,0,68,42,72],[39,1,.43,.78,48,92,55,78,0,48,53,64],
+       [32,2,.56,-.12,87,46,24,57,0,58,33,78],[30,3,.89,.24,94,62,18,85,0,89,61,73]]
 };
 // Read first-generation patches, corner snapshots and modulation links.
 window.readStudioJSON=raw=>JSON.parse(raw,(key,v)=>{
@@ -34,7 +34,7 @@ function ropeBank(){
   const decoder=new OfflineAudioContext(1,1,32000);
   const buffer=await decoder.decodeAudioData(await response.arrayBuffer());
   if(buffer.length<1243520)throw Error('Incomplete rope audio');
-  label.textContent='20 field-recorded gestures · CC0';
+  label.textContent='Isolated rope · CC0';
   return buffer.getChannelData(0).slice()
  }).catch(err=>{
   ropeDownload=null;label.textContent='Audio unavailable. Stop and press Listen to retry.';throw err
@@ -51,7 +51,7 @@ window.tensionVoice=({ac,bus,source})=>{
   bank=data;model.load(bank);node?.port.postMessage({bank})
  }).catch(()=>{});
  if(!fallback){
-  if(!ropeModules.has(ac))ropeModules.set(ac,ac.audioWorklet.addModule('rope-dsp.js?v=33'));
+  if(!ropeModules.has(ac))ropeModules.set(ac,ac.audioWorklet.addModule('rope-dsp.js?v=34'));
   ropeModules.get(ac).then(()=>{
    if(disposed||ac.state==='closed')return;
    node=new AudioWorkletNode(ac,'lf-rope',{numberOfInputs:0,outputChannelCount:[2]});

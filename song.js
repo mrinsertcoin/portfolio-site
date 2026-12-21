@@ -18,7 +18,7 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
   });
   return clips.length?data.slice(0,-1)+',"clips":'+JSON.stringify(clips)+'}':data
  }
- function persist(){
+ function persist(){if(window.inShard)return;
   if(running)return;
   try{localStorage.setItem(draftKey,serialize(project()));draftOK=true}catch{draftOK=false}
   $('draftState').textContent=draftOK?'Draft saved on this device':'Storage full · export a file';
@@ -225,7 +225,7 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
   const raw=localStorage.getItem(draftKey);
   if(raw){const p=validate(readStudioJSON(raw));parts=p.parts;$('projectName').value=p.title==='Untitled'?'':p.title;restore(p.loop,false)}
  }catch{msg('The previous draft could not be loaded.')}
- return {persist,status,progress,duration,repeat:()=>$('cycleSong').ariaPressed==='true',
+ return {validate,persist,status,progress,duration,repeat:()=>$('cycleSong').ariaPressed==='true',
   show(name){if(name==='projects'){persist();list()}else{sources();if(!running)paint()}},
   get running(){return running}}
 };

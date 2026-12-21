@@ -726,3 +726,35 @@ html.deck-open{overflow:hidden}
 @media(max-width:440px){#tensionPanel .ropeMeters div{display:grid;gap:5px}#tensionPanel .ropeMeters output{margin:0}}
 #beat #tensionPanel .ropeCredit{display:block;color:#a8aca9;margin-top:8px;font:11px/1.5 monospace}
 #beat #tensionPanel .ropeCredit a{color:#f9ba6a;text-decoration:underline;text-underline-offset:2px}
+
+/* Shared loop */
+#beat .deck-top{flex-wrap:wrap;row-gap:0}
+#beat #shardToggle{display:flex;align-items:center;gap:6px;margin-left:auto}
+#beat #guideToggle{margin-left:0}
+#beat #shardToggle[aria-expanded=true],#beat.sharing #shardToggle{color:#81e7c8}
+#beat #shardPanel{order:10;flex:1 0 100%;min-width:0;box-sizing:border-box;padding:12px 16px 16px;margin-bottom:12px;border:1px solid #394944;background:linear-gradient(115deg,#182622,#161819 75%);border-radius:12px;text-align:left;max-height:48dvh;overflow:auto}
+#beat #shardPanel [hidden],#beat #shardPanel[hidden],#beat.sharing :is([data-space=song],[data-tool=dna],[data-tool=scene],#reset,#evolve,#riftImport,#riftTake){display:none!important}
+#beat .shardLine,#beat #seats{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#beat #shardPanel strong{color:#f3fff8;font-size:17px;font-weight:600;letter-spacing:-.03em}
+#beat #shardPanel small{color:#92e1ca;font:12px/1.4 monospace;flex:1}
+#beat #shardPanel p{color:#c3ccc8;font:14px/1.45 Arial;margin:8px 0 12px;max-width:none;letter-spacing:normal}
+#beat #shardPanel button,#beat #shardInput{box-sizing:border-box;border:1px solid #464d4b;border-radius:7px;background:#232927;color:#f5faf7;height:39px;padding:0 12px;font:600 13px Arial;text-transform:none;letter-spacing:0}
+#beat #shardPanel .lead{background:#96efd2;color:#13251d}
+#beat #shardPanel button:hover{border-color:#96efd2}
+#beat #shardInput{flex:1;min-width:150px;background:#0f1513;font-size:16px}
+#beat #shardPanel #shardClose{margin-left:auto;background:none;border:0;font-size:21px}
+#beat #shardPanel #shardCode{font:14px monospace;color:#96efd2}
+#beat #seats{margin-right:auto;gap:4px}
+#beat #seats span{font:12px monospace;text-align:center;padding:7px;border-radius:24px;color:#87918c;border:1px dashed #59645f}
+#beat #seats .here{background:#354a45;border:1px solid transparent;color:white}
+#beat #seats .me{border-color:#96efd2;color:#96efd2}
+#beat #shardKeep{margin-left:auto}
+@media(max-width:720px){
+ #beat #shardToggle span{display:none}
+ #beat #shardToggle{padding-inline:5px}
+ #beat #shardPanel{padding:8px}
+ #beat #shardForm #shardHost{flex-basis:100%}
+ #beat #shardForm span{display:none}
+ #beat #shardKeep{margin-left:0}
+ #beat #seats{flex-basis:100%}
+}

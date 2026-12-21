@@ -79,9 +79,11 @@ window.newVoice=(id,ac,out,mapped,dispose,clock,tempo)=>{
  const bins=new Uint8Array(256),fader=gain(meter,0),volume=gain(fader,0),bus=eq(volume,'highpass',29,.55);
  const room=ac.createConvolver(),wet=gain(volume,0);
  const ir=ac.createBuffer(2,Math.floor(ac.sampleRate*2.7),ac.sampleRate);
+ let seed=2179;
+ const white=id==='tension'?()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296):Math.random;
  for(let c=0;c<2;c++){
   const a=ir.getChannelData(c);
-  for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.min(1,i/830)*(1-i/a.length)**3
+  for(let i=0;i<a.length;i++)a[i]=(white()*2-1)*Math.min(1,i/830)*(1-i/a.length)**3
  }
  room.buffer=ir;room.connect(wet);bus.connect(room);
  const hz=p=>440*2**((p.root-69)/12);
@@ -200,7 +202,7 @@ window.newVoice=(id,ac,out,mapped,dispose,clock,tempo)=>{
  let on=false,timer,cleanup,last=-1,flash=-1;
  function tick(){
   const t=time(),p=mapped(t);control(p,t);
-  set(volume.gain,p.level*.009);set(wet.gain,p.space*(cable?.007:.015));
+  set(volume.gain,p.level*.009);set(wet.gain,p.space*(cable?.002:.015));
   if(cable)return;
   const step=Math.max(0,clock(t)*16),dt=15/tempo();
   if(last<0||last<step-3||last>step+3)last=Math.floor(step)-1;

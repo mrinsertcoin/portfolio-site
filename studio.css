@@ -758,3 +758,30 @@ html.deck-open{overflow:hidden}
  #beat #shardKeep{margin-left:0}
  #beat #seats{flex-basis:100%}
 }
+#beat #shardStrip{order:11;flex:1 0 100%;min-width:0;margin:0 0 10px;background:#151b19;border-radius:8px}
+#beat #shardPeers{display:flex;flex:1;gap:6px;flex-wrap:wrap;font:12px monospace;color:#acb8b4;padding:8px}
+#beat #shardPeers span{padding:4px 7px;border-radius:5px;background:#ffffff09}
+#beat #shardHistory{height:36px;padding:0 12px;color:#90e1ce;font-size:13px}
+#beat #shardHistory[aria-expanded=true]{background:#244438;border-radius:6px}
+#beat #shardLog{padding:0 12px;margin:0;max-height:min(220px,30dvh);overflow:auto;overscroll-behavior:contain}
+#beat #shardLog li{display:grid;grid-template-columns:65px 110px 1fr;gap:8px;padding:9px 0;color:#e3e5e3;border-top:1px solid #ffffff17;font:13px/1.4 Arial;text-align:left;overflow-wrap:anywhere}
+#beat #shardLog time{font:12px/1.5 monospace;color:#aab8b2}
+#beat.sharing .occupied{outline:2px solid var(--occupant)!important;outline-offset:2px;border-radius:6px}
+#beat.sharing button.occupied{color:var(--occupant)!important;background:#242a28!important}
+#beat #versions{margin:18px 0;padding:16px;border:1px solid #394944;background:#171e1c;border-radius:12px}
+#beat #versions #versionSave{background:#96efd2;color:#13251d;font-weight:bold}
+#beat #versions .songLine{margin-top:10px}
+#beat #versions #versionList{max-height:270px;overflow:auto;overscroll-behavior:contain;margin:12px 0}
+#beat #versions #versionList button{width:100%;height:auto;min-height:44px;white-space:normal;display:flex;align-items:center;text-align:left;gap:10px;padding:10px;background:transparent;border:0;border-bottom:1px solid #394944;border-radius:0;overflow-wrap:anywhere}
+#beat #versions #versionList button[aria-pressed=true]{background:#253832;box-shadow:inset 3px 0 #96efd2}
+#beat #versionList b{flex:1}
+#beat #versionList small{color:#96efd2}
+#beat #versionDiff,#beat #versionMsg{font:13px/1.5 Arial;letter-spacing:normal;color:#bfd0cb;max-width:none;overflow-wrap:anywhere}
+#beat #versions [hidden],#beat #shardStrip[hidden],#beat #shardLog[hidden]{display:none!important}
+@media(max-width:600px){
+ #beat #shardLog li{grid-template-columns:65px 1fr}
+ #beat #shardLog li span{grid-column:1/-1}
+ #beat #versions{padding:10px}
+ #beat #versions #versionList button{flex-wrap:wrap}
+ #beat #versionList b{flex-basis:100%}
+}

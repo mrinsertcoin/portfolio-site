@@ -1279,9 +1279,7 @@ function tick(){
   step=(step+1)%32
  }
 }
-let engineStart;
 function stop(retain=false){
- clearTimeout(engineStart);engineStart=null;
  finishCapture();eachEngine(i=>i.destroy());
  if(queued>=0){queued=-1;showSlots('Launch cancelled.')}
  releaseMotion();showMotion();
@@ -1294,30 +1292,17 @@ function stop(retain=false){
  endArrangement();eachEngine(i=>i.sync())
 }
 $('play').onclick=()=>timer?stop():startLoop();
-function startLoop(delayMs){
+function startLoop(){
  review.pause();init();step=0;barIndex=0;beatLength=240/s.tempo;
- const now=audio.currentTime;
- anchor=next=now+(delayMs===undefined?.035:delayMs/1000);
- // Late arrivals skip complete bars and then advance through swung steps.
- if(next<now+.025){
-  barIndex=Math.floor((now+.025-next)/beatLength);
-  anchor=next+=barIndex*beatLength;step=(barIndex%2)*16;
-  while(next<now+.025){
-   next+=15/s.tempo*(1+(step%2?-1:1)*s.swing/100);
-   step=(step+1)%32
-  }
- }
- $('play').textContent='■ Stop';timer=setInterval(tick,20);if(!songRun){
-  const layers=()=>{engineStart=null;eachEngine(i=>i.transport())};
-  if(delayMs>40)engineStart=setTimeout(layers,delayMs-10);
-  else layers()
- }
+ anchor=next=audio.currentTime+.035;
+ $('play').textContent='■ Stop';timer=setInterval(tick,20);
+ if(!songRun)eachEngine(i=>i.transport());
  tick();wake(1)
 }
 for(const id of Object.keys(window.instrumentParams)){
  instruments.set(id,window.createInstrument({
   id,clock,allowed:()=>!s.tracks.some(t=>t.solo)&&(!s.focus||s.focus===id),tempo:()=>s.tempo,modulate:q=>matrix?.apply(id,q),read:()=>s[id],commit:(p,done)=>{s[id]=p;if(done){if(!p.on&&s.focus===id){s.focus=null;sync()}else{desk.refresh();save()}}},snapshot,range,
-  listen:()=>{review.pause();init();wake(1);return [audio,filter]},playing:()=>!!timer&&!engineStart,
+  listen:()=>{review.pause();init();wake(1);return [audio,filter]},playing:()=>!!timer,
   take:()=>latestURL,indicator:modulesUI.get(id).btn
  }))
 }
@@ -1348,34 +1333,30 @@ function checkLoop(p){
  }catch{throw Error('patch')}
 }
 function applyShared(p){
- s={...clone(p),vol:s.vol};history=[];sync();
+ s={...clone(p),vol:s.vol,mode:s.mode};history=[];sync();
  if(deck.dataset.mode==='notes')drawNotes()
 }
 window.connectStudio({
  ready(host){
   if(session||origin||songRun)throw Error('record');
-  if(host&&s.rift?.root===4)throw Error('clip');
-  init()
+  if(host&&s.rift?.root===4)throw Error('clip')
  },
  read(){
-  const p=clone(s);p.vol=65;
+  const p=clone(s);p.vol=65;p.mode=0;
   if(p.rift){delete p.rift.clip;delete p.rift.clipName}
   return p
  },
  check:checkLoop,
  enter(p){
   if(session||origin||songRun)throw Error('record');
-  stop(true);review.pause();
+  stop();review.pause();
   soloState={s,history,page,sceneName,evolving,live:readMotion()};
-  window.inShard=true;deck.classList.add('sharing');$('preset').disabled=true;
+  arranger.versions.resetRoom();window.inShard=true;deck.classList.add('sharing');$('preset').disabled=true;
   evolving=false;resetPerformance();choose('pattern','edit');setSceneName('Shared loop');page=0;
   applyMotion([1,0,false,false,false,false]);applyShared(p)
  },
  apply:applyShared,
- play(epoch,offset){
-  if(timer)stop(true);
-  if(epoch&&!document.hidden)startLoop(epoch-Date.now()-offset)
- },
+ area(name){return spaces[modulesUI.get(name)?.id]?.tab},
  exit(keep){
   stop();resetPerformance();window.inShard=false;deck.classList.remove('sharing');$('preset').disabled=false;
   if(keep){

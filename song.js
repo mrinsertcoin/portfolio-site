@@ -5,7 +5,8 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
  let parts=[],selected=0,drag=-1,undo=[],running=false,live=-1,prior,confirm='',draftOK=true;
  const title=()=>$('projectName').value.trim()||'Untitled';
  const bars=()=>parts.reduce((n,p)=>n+p.bars,0);
- const project=()=>({format:'LF-1',title:title(),updated:Date.now(),loop:current(),parts});
+ let versions;
+ const project=()=>({version:versions?.head,format:'LF-1',title:title(),updated:Date.now(),loop:current(),parts});
  const hint=text=>$('songHint').textContent=text,msg=text=>$('projectMsg').textContent=text;
  // A repeated section should not duplicate the audio in every saved copy.
  function serialize(obj){
@@ -20,6 +21,7 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
  }
  function persist(){if(window.inShard)return;
   if(running)return;
+  versions?.changed();
   try{localStorage.setItem(draftKey,serialize(project()));draftOK=true}catch{draftOK=false}
   $('draftState').textContent=draftOK?'Draft saved on this device':'Storage full · export a file';
   if(!draftOK)hint('Draft could not be saved. Export a file in Projects.')
@@ -182,8 +184,8 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
  }
  function open(obj,remember=true){
   validate(obj);if(remember)prior=copy(project());
-  undo=[];parts=copy(obj.parts);selected=0;$('projectName').value=obj.title;
-  restore(obj.loop,false);paint();persist();list();msg('Opened '+obj.title+'.')
+  versions.head=obj.version;undo=[];parts=copy(obj.parts);selected=0;$('projectName').value=obj.title;
+  restore(obj.loop,false);paint();persist();list();versions.show();msg('Opened '+obj.title+'.')
  }
  function list(){
   const rows=$('projectRows');rows.replaceChildren();confirm='';
@@ -204,7 +206,7 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
   }catch{msg('Local storage unavailable. Export a backup instead.')}
  }
  $('newSong').onclick=()=>{
-  prior=copy(project());parts=[];selected=0;undo=[];$('projectName').value='';
+  prior=copy(project());versions.head=null;versions.show();parts=[];selected=0;undo=[];$('projectName').value='';
   paint();persist();list();msg('Empty arrangement ready. The current loop is still in the editor.')
  };
  $('projectName').oninput=persist;
@@ -221,11 +223,12 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
   try{if(file.size>15000000)throw Error();const obj=readStudioJSON(await file.text());if(running)return msg('Stop the song before importing.');open(obj)}
   catch{msg('Could not import. Choose a valid Loop Studio project file.')}
  };
+ versions=window.createVersions({project,serialize,validate,open,persist,busy:()=>running});
  try{
   const raw=localStorage.getItem(draftKey);
-  if(raw){const p=validate(readStudioJSON(raw));parts=p.parts;$('projectName').value=p.title==='Untitled'?'':p.title;restore(p.loop,false)}
+  if(raw){const p=validate(readStudioJSON(raw));versions.head=p.version;parts=p.parts;$('projectName').value=p.title==='Untitled'?'':p.title;restore(p.loop,false)}
  }catch{msg('The previous draft could not be loaded.')}
- return {validate,persist,status,progress,duration,repeat:()=>$('cycleSong').ariaPressed==='true',
-  show(name){if(name==='projects'){persist();list()}else{sources();if(!running)paint()}},
+ return {versions,validate,persist,status,progress,duration,repeat:()=>$('cycleSong').ariaPressed==='true',
+  show(name){if(name==='projects'){persist();list();versions.show()}else{sources();if(!running)paint()}},
   get running(){return running}}
 };

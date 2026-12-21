@@ -47,7 +47,13 @@ for(const [id,d] of Object.entries(foundry)){
   panel.querySelector('.exoControls').prepend(meters);
   const b=document.createElement('button');b.id='tensionRelease';b.textContent='Pull line';
   b.dataset.explain='Pull from slack to the target pressure. Release to unload the rope. Pull again to repeat.';
-  panel.querySelector('.exoControls').append(b)
+  const credit=document.createElement('small');credit.className='ropeCredit';
+  credit.innerHTML='<span id="tensionSource" role="status">Field recordings</span> · <a href="samples/hawsers.txt" target="_blank" rel="noopener">Sources ↗</a>';
+  panel.querySelector('.exoControls').append(b,credit);
+  const observer=new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();warmRope()}
+  });
+  observer.observe(panel)
  }
  panel.classList.add('newSynth');
  document.getElementById('matrixPanel').before(panel)

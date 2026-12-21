@@ -1,7 +1,7 @@
 'use strict';
 window.tensionSpec={
- name:'Tension',color:'#f9ba6a',mode:'Rope',
- types:['Braided nylon','Dry hemp','Wet sisal','Polyester braid'],
+ name:'Tension',color:'#f9ba6a',mode:'Character',
+ types:['Ferry hawser','Dry fibers','Dock strain','Deep braid'],
  presets:['Mooring line','Old hemp','Saltwater','Heavy tow'],
  keys:['pressure','friction','body','fibers','speed','width','space','strain','recoil','level'],
  hint:'Right sets the target pressure. Up adds friction. Listen starts with slack. Release lets go, then Pull again starts a fresh draw.',
@@ -24,24 +24,47 @@ window.readStudioJSON=raw=>JSON.parse(raw,(key,v)=>{
 });
 
 const ropeModules=new WeakMap();
+let ropeDownload;
+function ropeBank(){
+ if(ropeDownload)return ropeDownload;
+ const label=document.getElementById('tensionSource');
+ label.textContent='Loading rope recordings…';
+ ropeDownload=fetch('samples/hawsers.mp3?v=33').then(async response=>{
+  if(!response.ok)throw Error('Missing rope audio');
+  const decoder=new OfflineAudioContext(1,1,32000);
+  const buffer=await decoder.decodeAudioData(await response.arrayBuffer());
+  if(buffer.length<1243520)throw Error('Incomplete rope audio');
+  label.textContent='20 field-recorded gestures · CC0';
+  return buffer.getChannelData(0).slice()
+ }).catch(err=>{
+  ropeDownload=null;label.textContent='Audio unavailable. Stop and press Listen to retry.';throw err
+ });
+ return ropeDownload
+}
+window.warmRope=()=>ropeBank().catch(()=>{});
 window.tensionVoice=({ac,bus,source})=>{
  const rate=ac.sampleRate;
  let model=ropeModel(rate),next=0,preset,node,disposed=false,patch,reading=model.state();
- let fallback=!ac.audioWorklet;
+ let fallback=!ac.audioWorklet,bank;
+ ropeBank().then(data=>{
+  if(disposed)return;
+  bank=data;model.load(bank);node?.port.postMessage({bank})
+ }).catch(()=>{});
  if(!fallback){
-  if(!ropeModules.has(ac))ropeModules.set(ac,ac.audioWorklet.addModule('rope-dsp.js?v=32'));
+  if(!ropeModules.has(ac))ropeModules.set(ac,ac.audioWorklet.addModule('rope-dsp.js?v=33'));
   ropeModules.get(ac).then(()=>{
    if(disposed||ac.state==='closed')return;
    node=new AudioWorkletNode(ac,'lf-rope',{numberOfInputs:0,outputChannelCount:[2]});
    node.port.onmessage=e=>{reading=e.data};
    node.onprocessorerror=()=>{node.disconnect();node=null;fallback=true};
    node.connect(bus);
+   if(bank)node.port.postMessage({bank});
    if(patch)node.port.postMessage(patch);
    if(reading.hold)node.port.postMessage('release')
   }).catch(()=>{fallback=true})
  }
  function reset(){
-  model=ropeModel(rate);reading=model.state();node?.port.postMessage('reset')
+  model=ropeModel(rate);model.load(bank);reading=model.state();node?.port.postMessage('reset')
  }
  function control(p){
   if(preset!==undefined&&p.preset!==4&&p.preset!==preset)reset();
@@ -50,7 +73,7 @@ window.tensionVoice=({ac,bus,source})=>{
   const {root,chord,pressure,friction,body,fibers,speed,width,strain,recoil}=p;
   patch={root,chord,pressure,friction,body,fibers,speed,width,strain,recoil};
   if(node)node.port.postMessage(patch);
-  if(!fallback)return;
+  if(!fallback||!bank)return;
   next=Math.max(next,ac.currentTime+.006);
   while(next<ac.currentTime+.088){
    const buf=ac.createBuffer(2,Math.round(.04*rate),rate);

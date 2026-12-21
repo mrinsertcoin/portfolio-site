@@ -1,0 +1,18 @@
+Tension / Loop Studio
+Field recording credits
+
+Mooring Rope.wav — Rmutt
+https://freesound.org/people/Rmutt/sounds/145721/
+
+hamp rope creaks — 6polnic
+https://freesound.org/people/6polnic/sounds/231438/
+
+Hang Man's Rope — jergonda
+https://freesound.org/people/jergonda/sounds/254735/
+
+All three recordings are CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The instrument uses 20 edited excerpts. Each was filtered, levelled and
+faded before packing into a mono sample bank. The engine varies the take,
+pitch, stereo position and dynamics in response to pressure and friction.

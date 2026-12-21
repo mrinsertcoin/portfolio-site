@@ -1,87 +1,88 @@
 'use strict';
-// Damped modes are excited only by friction impulses. No free-running tone.
-// Work in short contiguous blocks so the resonators carry through each slip.
+// Mono field takes at 32 kHz. Preserve the interlocking micro-impacts
+// within each gesture. Select complete pulls instead of looping grains.
+const cuts=[[0, 37120], [39680, 51840], [94080, 45440], [142080, 139520], [284160, 129600], [416320, 107840], [526720, 88960], [618240, 27520], [648320, 46720], [697600, 63360], [763520, 52160], [818240, 39360], [860160, 40960], [903680, 39040], [945280, 40640], [988480, 47040], [1038080, 45760], [1086400, 47680], [1136640, 51200], [1190400, 53120]];
+const groups=[
+ [[0,1,11],[8,11,14,17,18],[5,3,4,6],[12,17,14,16]],
+ [[11,13,14],[8,15,12],[9,16,10,17],[12,14,16]],
+ [[1,2,7],[17,18,19],[3,4,6],[10,15,16]],
+ [[0,7,11],[8,14,17],[4,6,3,5],[9,10,15]]
+];
 globalThis.ropeModel=(rate,random=Math.random)=>{
- const decay=seconds=>Math.exp(-1/(rate*seconds));
- const setMode=(m,f,tail)=>{
-  const angle=2*Math.PI*f/rate,r=decay(tail);
-  m.a=2*r*Math.cos(angle);m.b=r*r;m.s=Math.sin(angle)
- };
- const ring=(m,x)=>{
-  const y=m.a*m.y-m.b*m.z+x*m.s;m.z=m.y;m.y=y;return y
- };
- const mode=()=>({y:0,z:0});
- const material=[[1,.94,1,.86],[1.24,.58,1.44,.63],[.87,1.1,.69,1.39],[.76,1.24,1.08,1.18]];
- const bundles=[0,1,2].map(j=>({pan:j-1,gap:.01+j*.061,life:0,wait:0,noise:0,
-  modes:[mode(),mode(),mode(),mode()],air:0,vel:0}));
- const echoes=[new Float32Array(Math.round(rate*.0137)),new Float32Array(Math.round(rate*.0223))];
- let cursor=0,pressure=0,hold=false,flash=0,slip=0,last=0;
- const fray=decay(.0014),attack=decay(.00068),soften=1-decay(.000055);
+ let bank,pressure=0,held=false,flash=0,slip=0,next=0,heavy=false,first=true,settle=0;
+ const voices=[],last=[-1,-1,-1,-1],tone=1-Math.exp(-2*Math.PI*510/rate);
+ let unload=false,recent=-1,material=-1,speed=1;
+ function trigger(p,group,strength,side){
+  const pool=held?[7,13]:groups[p.chord][group];
+  let index=first&&group===2?pool[0]:pool[Math.floor(random()*pool.length)];
+  for(let j=0;j<pool.length&&(index===recent||last[group]===index);j++)index=pool[(pool.indexOf(index)+1)%pool.length];
+  recent=index;
+  if(group===2)first=false;
+  last[group]=index;
+  const [offset,length]=cuts[index];
+  const pitch=[.81,.80,.75,.70][p.chord]*(index>=8&&index<17?.67:1);
+  const base=pitch*(.95+.10*random());
+  if(voices.length<7)voices.push({offset,length,pos:0,amp:strength,side,base,low:0,fade:1,dying:false});
+  return length/(32000*base*speed)
+ }
  function render(p,L,R){
-  const dt=L.length/rate,target=hold?0:p.pressure/100,prior=pressure;
-  const rateUp=1/(14-12.5*p.speed/100);
-  pressure+=Math.max(-dt*(hold?3.6:1.6),Math.min(dt*rateUp,target-pressure));
-  const moving=Math.min(1,Math.abs(pressure-prior)/(dt*rateUp));
-  const friction=p.friction*.01,spread=p.width*.01;
-  const [pitch,damping,brightness,drag]=material[p.chord];
-  const base=440*2**((p.root-69)/12)*pitch;
-  const tension=Math.sqrt(pressure);
-  const relief=hold?flash*p.recoil*.01:0;
-  flash*=Math.exp(-dt*5);slip*=Math.exp(-dt*11);
-  const gain=.12+.88*tension;
-  for(const b of bundles){
-   const side=b.pan*spread*.83,left=Math.sqrt(1-side),right=Math.sqrt(1+side);
-   const ratio=1+.09*b.pan;
-   const f=base*ratio*(1.17+tension*p.strain*.018);
-   const m=b.modes;
-   setMode(m[0],f,.017*damping);setMode(m[1],f*2.37,.009*damping);
-   setMode(m[2],f*4.68+140*brightness,.0041*damping);
-   setMode(m[3],Math.min(6900,brightness*(1360+pressure*1370)*ratio),.0014);
-   const body=p.body*.01,fibers=p.fibers*.01;
-   for(let i=0;i<L.length;i++){
-    if(--b.life<=0&&(b.gap-=1/rate)<=0&&(moving||pressure>.025)){
-     const length=(.046+random()**2*.37)*drag*(1.24-friction*.44);
-     b.life=b.total=length*rate;b.wait=0;
-     b.force=(.39+.61*random())*(moving?.56+.44*gain:.12+.23*pressure)*gain;
-     b.gap=(.027+random()**2*(moving?.35:2.9))/(.46+pressure+friction*.42);
-     b.vel=(.76+random()*.44)*(.33+.81*pressure)*brightness
-    }
-    let kick=0;
-    if(b.life>0&&--b.wait<=0){
-     const u=1-b.life/b.total;
-     const env=Math.min(1,.31+u*5)*(1-u**3);
-     const interval=(.0028+.018*(1-u)**1.7)*(.66+friction*.96)/b.vel;
-     b.wait=rate*interval*(.72+random()*.53);
-     kick=b.force*env*(.39+random()*.74)*(.45+.8*friction);
-     if(random()<.18)b.wait*=1.8;
-     b.noise=kick;slip=Math.max(slip,kick)
-    }
-    b.noise*=fray;
-    const fuzz=(random()*2-1)*b.noise;
-    b.air+=soften*(fuzz-b.air);
-    const x=kick+b.air*.13;
-    const low=ring(m[0],x)+.53*ring(m[1],x);
-    const high=ring(m[2],x)+.57*ring(m[3],kick+fuzz*.5);
-    const voice=low*(.14+.61*body)+fibers*(high*.47+(fuzz-b.air)*.69);
-    L[i]+=voice*left;R[i]+=voice*right
+  if(!bank)return;
+  const dt=L.length/rate,target=held?0:p.pressure*.01,prior=pressure;
+  const up=1/(14-12.5*p.speed*.01);
+  pressure+=Math.max(-dt*(held?3.6:1.6),Math.min(dt*up,target-pressure));
+  const moving=Math.abs(prior-pressure)>1e-6,f=p.friction*.01;
+  const requested=2**((p.root-34)/12)*(1+(pressure-.55)*p.strain*.0035);
+  speed+=(requested-speed)*Math.min(1,dt*22);
+  if(material!==p.chord){material=p.chord;heavy=false;first=true;next=0}
+  flash*=Math.exp(-dt*5);slip*=Math.exp(-dt*10);next-=dt;
+  if(unload){
+   unload=false;
+   trigger(p,0,p.recoil*.008*prior,0)
+  }
+  if(!held&&pressure>.008){
+   settle=moving?0:settle+dt;
+   // Start the full rolling creak before peak pressure so its natural
+   // crescendo lands near the end of the pull.
+   const threshold=Math.max(.08,target-Math.min(target*.65,up*4.85/speed));
+   if(pressure>prior&&!heavy&&pressure>=threshold&&target>.26){
+    heavy=true;
+    trigger(p,2,(.55+.58*target)*(.8+.34*f),-.12);
+    next=.27+random()*.28
+   }
+   if(next<=0){
+    const rising=moving&&pressure>prior;
+    const type=rising?(pressure<.14?0:heavy?3:1):(pressure>.7&&random()<.23?1:0);
+    const amp=(rising?(heavy?.205:.45):.17)*(.46+pressure)*(.72+f*.42);
+    const len=trigger(p,type,amp,(random()-.5)*1.32);
+    next=rising?len*(.81-f*.38)+.12+random()*.23:len+(.55+random()*2.2)*(.55+Math.min(10,settle)*.14)/(f+.56)
    }
   }
-  // Opposite-side early reflections give the close bundle depth without
-  // putting the low end out of phase. Release dumps stored energy once.
-  for(let i=0;i<L.length;i++,cursor++){
-   const j=cursor%echoes[0].length,k=cursor%echoes[1].length;
-   const snap=(random()*2-1)*relief;
-   last=attack*last+(1-attack)*snap;
-   const l=L[i]+last,r=R[i]+last;
-   L[i]=.79*Math.tanh(1.48*(l+echoes[0][j]*spread*.21));
-   R[i]=.79*Math.tanh(1.48*(r+echoes[1][k]*spread*.18));
-   echoes[0][j]=r;echoes[1][k]=l
+  if(pressure<.055||target<.16)heavy=false;
+  const width=p.width*.01;
+  const deep=.35+p.body*.013,crisp=(.24+p.fibers*.008)*(.46+.74*f);
+  for(let n=voices.length-1;n>=0;n--){
+   const v=voices[n],step=v.base*speed*32000/rate;
+   const pan=width*v.side,l=Math.sqrt(1-pan),r=Math.sqrt(1+pan);
+   for(let j=0;j<L.length&&v.pos<v.length-1;j++){
+    const i=Math.floor(v.pos),k=v.offset+i;
+    const sample=bank[k]+(v.pos-i)*(bank[k+1]-bank[k]);
+    v.low+=tone*(sample-v.low);
+    if(held&&v.pos>step*rate*.44)v.dying=true;
+    if(v.dying)v.fade=Math.max(0,v.fade-1/(.135*rate));
+    const a=(v.low*deep+(sample-v.low)*crisp)*v.amp*v.fade;
+    L[j]+=a*l;R[j]+=a*r;v.pos+=step;
+    slip=Math.max(slip,Math.min(1,Math.abs(a)*2))
+   }
+   if(v.pos>=v.length-1||!v.fade)voices.splice(n,1)
+  }
+  for(let i=0;i<L.length;i++){
+   L[i]=.9*Math.tanh(1.34*L[i]);R[i]=.9*Math.tanh(1.34*R[i])
   }
  }
- return {render,toggle(){
-  hold=!hold;flash=hold?pressure:0;
-  for(const b of bundles){b.gap=random()*.045;b.life=0}
- },state:()=>({load:pressure,burst:flash,slip,hold})}
+ return {render,load(data){bank=data},toggle(){
+  held=!held;unload=held&&pressure>.06;flash=held?pressure:0;heavy=false;next=0;
+  for(const v of voices)v.dying=true
+ },state:()=>({load:pressure,burst:flash,slip,hold:held})}
 };
 
 if(typeof registerProcessor==='function'){
@@ -91,7 +92,8 @@ if(typeof registerProcessor==='function'){
    this.port.onmessage=({data})=>{
     if(data==='stop'){this.done=true;return}
     if(data==='release'){this.model.toggle();return}
-    if(data==='reset'){this.model=ropeModel(sampleRate);return}
+    if(data.bank){this.bank=data.bank;this.model.load(this.bank);return}
+    if(data==='reset'){this.model=ropeModel(sampleRate);this.model.load(this.bank);return}
     this.patch=data
    }
   }

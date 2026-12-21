@@ -724,3 +724,5 @@ html.deck-open{overflow:hidden}
 #tensionPanel .ropeMeters div+div i{background:#83bdae;filter:brightness(calc(1 + 1.6 * var(--slip,0)))}
 #beat #units #tensionRelease{height:44px}
 @media(max-width:440px){#tensionPanel .ropeMeters div{display:grid;gap:5px}#tensionPanel .ropeMeters output{margin:0}}
+#beat #tensionPanel .ropeCredit{display:block;color:#a8aca9;margin-top:8px;font:11px/1.5 monospace}
+#beat #tensionPanel .ropeCredit a{color:#f9ba6a;text-decoration:underline;text-underline-offset:2px}

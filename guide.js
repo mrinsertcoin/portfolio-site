@@ -214,7 +214,7 @@ function describe(el){
  const key=el.dataset.space||el.dataset.tool||el.id;
  if(el.dataset.parameter){
   if(el.closest('#tensionPanel')){
-   const rope={pressure:'Set the target load. The white mark shows the target and the amber ticks show actual pressure.',friction:'Raise resistance for rougher, more separated slips. The meter flashes when fibers move.',body:'Bring out the deep resonance of the rope bundle.',fibers:'Bring the scratchy close-up sounds forward.',speed:'Control the time to full pressure, from 14 seconds to 1.5 seconds.',strain:'Increase how far the creak rises in pitch under load.',recoil:'Adjust the short rustle as the line goes slack.'};
+   const rope={pressure:'Set the target load. The white mark shows the target and the amber ticks show actual pressure.',friction:'Increase the brightness and overlap of rope creaks. The meter flashes on impacts.',body:'Bring out the deep resonance of the rope bundle.',fibers:'Bring the scratchy close-up sounds forward.',speed:'Control the time to full pressure, from 14 seconds to 1.5 seconds.',strain:'Increase how far the creak rises in pitch under load.',recoil:'Set the level of the final settling creak as the line goes slack.'};
    if(rope[el.dataset.parameter])return rope[el.dataset.parameter]
   }
   const help={
@@ -232,7 +232,8 @@ function describe(el){
   if(help[el.dataset.parameter])return help[el.dataset.parameter]
  }
  if(key==='tensionOrb')return 'Drag right to raise target pressure and up to increase friction with the default axes. The rope straightens as pressure builds.';
- if(key==="tensionChord")return "Choose the material. This changes harmonic spacing, ringing time and friction color.";
+ if(key==="tensionRoot")return "Transpose the rope recordings. Lower notes give a slower, heavier pull.";
+ if(key==="tensionChord")return "Choose the blend of mooring-line and close-up recordings and their playback speed.";
  if(topics[key])return topics[key];
  if(Object.hasOwn(foundry,key))return foundry[key].hint;
  if(Object.hasOwn(tools30,key))return tools30[key].tip;

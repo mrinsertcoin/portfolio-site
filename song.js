@@ -191,7 +191,7 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
    const b=document.createElement('button');b.textContent='Restore previous draft';b.onclick=()=>{const p=prior;prior=null;open(p,false)};rows.append(b)
   }
   try{
-   const items=Object.keys(localStorage).filter(k=>k.startsWith(prefix)).map(k=>[k,JSON.parse(localStorage.getItem(k))]).sort((a,b)=>b[1].updated-a[1].updated);
+   const items=Object.keys(localStorage).filter(k=>k.startsWith(prefix)).map(k=>[k,readStudioJSON(localStorage.getItem(k))]).sort((a,b)=>b[1].updated-a[1].updated);
    for(const [key,obj] of items){
     const row=document.createElement('div');row.className='projectRow';row.innerHTML='<b></b><span></span><button>Open</button><button>Delete</button>';
     row.firstChild.textContent=obj.title;row.children[1].textContent=obj.parts.length+' sections · '+new Date(obj.updated).toLocaleString();
@@ -218,12 +218,12 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
  $('importSong').onclick=()=>$('songFile').click();
  $('songFile').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;e.target.value='';
-  try{if(file.size>15000000)throw Error();const obj=JSON.parse(await file.text());if(running)return msg('Stop the song before importing.');open(obj)}
+  try{if(file.size>15000000)throw Error();const obj=readStudioJSON(await file.text());if(running)return msg('Stop the song before importing.');open(obj)}
   catch{msg('Could not import. Choose a valid Loop Studio project file.')}
  };
  try{
   const raw=localStorage.getItem(draftKey);
-  if(raw){const p=validate(JSON.parse(raw));parts=p.parts;$('projectName').value=p.title==='Untitled'?'':p.title;restore(p.loop,false)}
+  if(raw){const p=validate(readStudioJSON(raw));parts=p.parts;$('projectName').value=p.title==='Untitled'?'':p.title;restore(p.loop,false)}
  }catch{msg('The previous draft could not be loaded.')}
  return {persist,status,progress,duration,repeat:()=>$('cycleSong').ariaPressed==='true',
   show(name){if(name==='projects'){persist();list()}else{sources();if(!running)paint()}},

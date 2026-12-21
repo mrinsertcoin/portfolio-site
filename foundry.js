@@ -41,8 +41,12 @@ for(const [id,d] of Object.entries(foundry)){
  d.types.forEach((v,i)=>kind.options[i].text=v);
  panel.querySelector('p').textContent=d.hint;
  if(id==='tension'){
-  const b=document.createElement('button');b.id='tensionRelease';b.textContent='↯ Release';
-  b.dataset.explain='Let go of the load and hear the line whip back. It tightens again over the next 1.5 seconds.';
+  panel.querySelector('#tensionOrbit').remove();
+  const meters=document.createElement('div');meters.className='ropeMeters';
+  meters.innerHTML='<div>Pressure <output id="tensionLoad"></output><span><i></i></span></div><div>Friction <output id="tensionGrip"></output><span><i></i></span></div>';
+  panel.querySelector('.exoControls').prepend(meters);
+  const b=document.createElement('button');b.id='tensionRelease';b.textContent='Pull line';
+  b.dataset.explain='Pull from slack to the target pressure. Release to unload the rope. Pull again to repeat.';
   panel.querySelector('.exoControls').append(b)
  }
  panel.classList.add('newSynth');
@@ -79,8 +83,8 @@ window.newVoice=(id,ac,out,mapped,dispose,clock,tempo)=>{
  let control=()=>{},strike=()=>{},feedback=null;
  let cable;
  if(id==='tension'){
-  cable=tensionVoice({ac,bus,gain,eq,osc,pan,source,env,set,hz,time,mapped,clock});
-  control=cable.control;strike=cable.strike
+  cable=tensionVoice({ac,bus,source});
+  control=cable.control
  }else if(id==='reactor'){
   const exhaust=eq(bus,'lowpass',700,1.3),crusher=ac.createWaveShaper();crusher.oversample='2x';
   crusher.curve=Float32Array.from({length:2049},(_,i)=>.42*Math.tanh((i/1024-1)*3));crusher.connect(exhaust);
@@ -190,7 +194,8 @@ window.newVoice=(id,ac,out,mapped,dispose,clock,tempo)=>{
  let on=false,timer,cleanup,last=-1,flash=-1;
  function tick(){
   const t=time(),p=mapped(t);control(p,t);
-  set(volume.gain,p.level*.009);set(wet.gain,p.space*.015);
+  set(volume.gain,p.level*.009);set(wet.gain,p.space*(cable?.007:.015));
+  if(cable)return;
   const step=Math.max(0,clock(t)*16),dt=15/tempo();
   if(last<0||last<step-3||last>step+3)last=Math.floor(step)-1;
   while(last+1<=step+.064/dt){
@@ -199,12 +204,12 @@ window.newVoice=(id,ac,out,mapped,dispose,clock,tempo)=>{
   }
  }
  function destroy(){
-  clearInterval(timer);clearTimeout(cleanup);meter.disconnect();feedback?.disconnect();
+  clearInterval(timer);clearTimeout(cleanup);meter.disconnect();feedback?.disconnect();cable?.destroy();
   for(const node of live)node.stop();live.clear();dispose()
  }
  function power(v,fast=false){
   if(v===on&&!fast)return;on=v;clearTimeout(cleanup);clearInterval(timer);
-  if(on){last=-1;tick();timer=setInterval(tick,25);set(fader.gain,1,id==='choir'?.24:.012)}
+  if(on){cable?.reset();last=-1;tick();timer=setInterval(tick,25);set(fader.gain,1,id==='choir'?.24:.012)}
   else{set(fader.gain,0,fast?.003:.047);cleanup=setTimeout(destroy,500)}
  }
  return {time,power,destroy,cable,spectrum(){meter.getByteFrequencyData(bins);return bins},flash:()=>Math.max(0,1-(time()-flash)*3)}

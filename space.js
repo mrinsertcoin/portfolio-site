@@ -22,7 +22,7 @@ window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,l
  let solo=false,graph=null,frame=0,visible=false,previous=0,gesture=null;
  const tau=Math.PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  function pointBase(p,t){
-  if(!p.orbit)return [p.x,p.y];
+  if(id==="tension"||!p.orbit)return [p.x,p.y];
   const phase=t*tau/(48-44*p.speed/100);
   const x=p.x+.32*Math.sin(phase),y=p.y+.28*Math.sin(phase*.73+1.4);
   if(rift)return [clamp(x,-1,1),clamp(y,-1,1)];
@@ -169,7 +169,7 @@ window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,l
   $('Layer').ariaPressed=String(p.on);
   $('Layer').textContent=p.on?'Layer on':'Layer off';
   indicator.classList.toggle('live',p.on);
-  $('Orbit').ariaPressed=String(p.orbit);
+  if(id!=='tension')$('Orbit').ariaPressed=String(p.orbit);
   $('Preset').selectedIndex=p.preset;
   $('Root').value=p.root;$('Chord').selectedIndex=p.chord;
   $('X').value=p.axisX;$('Y').value=p.axisY;
@@ -179,7 +179,7 @@ window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,l
    $('Status').textContent=p.root===4?p.clipName+' · '+(Math.floor(p.clip.length*3/4)/44100).toFixed(1)+' s · stored in project':'Use the first 3 s of a file or your latest WAV.'
   }
   renderDials(p);performanceTools?.refresh();
-  $('Hint').textContent=solo?'Listening solo. Drag to play, or use the arrow keys. '+(p.on?'Press Play to hear it with your loop.':'Turn Layer on to include this sound in your loop.' ):(rift&&p.axisX!=='position'?'Move the pad to play both axes. Freeze holds the current scan position.':help);
+  $('Hint').textContent=id==='tension'?(p.axisX==='pressure'&&p.axisY==='friction'?help:'Pull starts from slack. Set pressure for the load and friction for the roughness. Release to let go.'):solo?'Listening solo. Drag to play, or use the arrow keys. '+(p.on?'Press Play to hear it with your loop.':'Turn Layer on to include this sound in your loop.' ):(rift&&p.axisX!=='position'?'Move the pad to play both axes. Freeze holds the current scan position.':help);
   draw()
  }
  function edit(patch,done=true,play=false){
@@ -194,20 +194,21 @@ window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,l
   commit(p,done);sync()
  }
  if(id==='tension')$('Release').onclick=()=>{
-  if(!playing()){solo=true;sync()}
+  if(audible())graph.cable.release();
+  else if(!playing()){solo=true;sync()}
   else if(!current().on)edit({on:true});
-  if(audible())graph.cable.release()
+  draw()
  };
  $('Listen').onclick=()=>{solo=!solo;sync()};
  $('Layer').onclick=()=>edit({on:!current().on,preset:current().preset});
- $('Orbit').onclick=()=>edit({orbit:!current().orbit,preset:current().preset});
+ if(id!=='tension')$('Orbit').onclick=()=>edit({orbit:!current().orbit,preset:current().preset});
  $('Preset').onchange=e=>edit({...recipe(e.target.selectedIndex),on:current().on},true,true);
  $('Root').onchange=e=>edit({root:+e.target.value});
  $('Chord').onchange=e=>edit({chord:e.target.selectedIndex});
  $('Generate').onclick=()=>{
   const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),a=Math.random()*tau,r=.8*Math.sqrt(Math.random());
   const patch=Object.fromEntries(axes.map(k=>[k,rand(12,86)]));
-  edit({...patch,root:rift?current().root:rand(low,abyss||spec?44:55),chord:rand(0,3),x:r*Math.cos(a),y:r*Math.sin(a),orbit:true,freeze:false},true,true)
+  edit({...patch,root:rift?current().root:rand(low,abyss||spec?44:55),chord:rand(0,3),x:r*Math.cos(a),y:r*Math.sin(a),orbit:id!=='tension',freeze:false},true,true)
  };
  function layout(){
   const w=orb.clientWidth,h=orb.clientHeight;
@@ -252,6 +253,18 @@ window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,l
   }
   const p=current(),t=audible()?graph.time():0,[x,y]=point(p,t),u=reduced.matches?0:t;
   const q=mapped(t),bins=audible()?graph.spectrum():null;
+  const ropeState=audible()?graph?.cable?.state():null;
+  if(id==='tension'){
+   const pressure=ropeState?.load||0,slip=Math.min(1,ropeState?.slip||0);
+   const load=$('Load'),grip=$('Grip');
+   load.value=Math.round(pressure*100)+' / '+Math.round(q.pressure)+'%';
+   grip.value=Math.round(q.friction)+'%';
+   load.nextElementSibling.firstChild.style.transform='scaleX('+pressure+')';
+   grip.nextElementSibling.firstChild.style.transform='scaleX('+(q.friction*.01)+')';
+   grip.nextElementSibling.style.setProperty('--slip',slip);
+   const label=!ropeState?'Pull line':ropeState.hold?'Pull again':'Release';
+   if($('Release').textContent!==label)$('Release').textContent=label
+  }
   $('Read').textContent=p.morph?'DNA · '+Math.round((1+x)*50)+' / '+Math.round((1-y)*50):p.axisX.toUpperCase()+' '+Math.round(q[p.axisX])+' · '+p.axisY.toUpperCase()+' '+Math.round(q[p.axisY]);
   ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
   for(const [a,b,v] of stars){ctx.fillStyle='rgba(195,225,255,'+v*.63+')';ctx.fillRect(a*w,b*h,v+0.5,v+0.5)}
@@ -260,7 +273,7 @@ window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,l
    ctx.beginPath();ctx.arc(a,b,radius,0,tau);
    if(fill){ctx.fillStyle=color;ctx.fill()}else{ctx.strokeStyle=color;ctx.stroke()}
   }
-  if(spec)window.paintVoice(id,ctx,r,q,u,bins,reduced.matches?0:graph?.flash()||0,clock(u),reduced.matches||!audible()?null:graph?.cable?.state());
+  if(spec)window.paintVoice(id,ctx,r,q,u,bins,reduced.matches?0:graph?.flash()||0,clock(u),ropeState);
   else if(abyss){
    const heat=q.pressure*.01,warp=q.fracture*.01;
    const glow=ctx.createRadialGradient(0,0,r*.17,0,0,r*1.34);
@@ -365,7 +378,7 @@ window.engineRecipe=(id,n)=>{
  const keys=['root','chord','x','y',...params.slice(2)];
  function recipe(n){
   const p=Object.fromEntries(keys.map((k,i)=>[k,recipes[n][i]]));
-  return {...p,[params[0]]:50*(1+p.x),[params[1]]:50*(1+p.y),axisX:params[0],axisY:params[1],preset:n,orbit:true,on:false,freeze:false}
+  return {...p,[params[0]]:50*(1+p.x),[params[1]]:50*(1+p.y),axisX:params[0],axisY:params[1],preset:n,orbit:id!=='tension',on:false,freeze:false}
  }
  return recipe(n)
 };

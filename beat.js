@@ -30,7 +30,7 @@ function clock(t=0){
 }
 const instruments=new Map(),eachEngine=fn=>instruments.forEach(fn),previewing=()=>Array.from(instruments.values()).some(i=>i.audible());
 let audio,master,noise,timer,next,step,run=0,channels,filter,delay,wet,scope,raf;
-try{const data=JSON.parse(localStorage.getItem(key));if(data?.patches&&kits[data.selected])library=data}catch{}
+try{const data=readStudioJSON(localStorage.getItem(key));if(data?.patches&&kits[data.selected])library=data}catch{}
 function factory(id){
  if(id>=10)return pack30(id-10,factory(0));
  const [tempo,swing,voices,rows,fill]=kits[id],a=rows.map(row=>Array.from(row,Number)),b=clone(a);
@@ -749,7 +749,7 @@ function setSceneName(name){
  }else menu.selectedIndex=library.selected
 }
 let slots=Array(8).fill(null),queued=-1,playingSlot=-1,action='',confirmSlot=-1;
-try{const data=JSON.parse(localStorage.getItem('lf-scenes-1'));if(data?.length===8)slots=data}catch{}
+try{const data=readStudioJSON(localStorage.getItem('lf-scenes-1'));if(data?.length===8)slots=data}catch{}
 const sceneButtons=slots.map((_,i)=>button($('scenePads'),'',()=>useSlot(i)));
 function showSlots(msg){
  $('storeScene').ariaPressed=String(action==='store');$('deleteScene').ariaPressed=String(action==='clear');

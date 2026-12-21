@@ -213,8 +213,12 @@ function describe(el){
  if(el.dataset.tool==='perform')return topics.xy;
  const key=el.dataset.space||el.dataset.tool||el.id;
  if(el.dataset.parameter){
+  if(el.closest('#tensionPanel')){
+   const rope={pressure:'Set the target load. The white mark shows the target and the amber ticks show actual pressure.',friction:'Raise resistance for rougher, more separated slips. The meter flashes when fibers move.',body:'Bring out the deep resonance of the rope bundle.',fibers:'Bring the scratchy close-up sounds forward.',speed:'Control the time to full pressure, from 14 seconds to 1.5 seconds.',strain:'Increase how far the creak rises in pitch under load.',recoil:'Adjust the short rustle as the line goes slack.'};
+   if(rope[el.dataset.parameter])return rope[el.dataset.parameter]
+  }
   const help={
-   pull:'Take up slack to raise the pitch and tighten the bundle.',friction:'Bring out the rough grip and slip of individual fibers.',hull:'Blend in low beating resonances under the line.',winch:'Add clocked metal ratchets. Above 55% the winch doubles its rate.',strain:'Set how far the creak bends upward as load increases.',recoil:'Set the strength and ringing time of Release.',
+
    torque:'Increase the rotor rate and FM depth.',heat:'Open the exhaust filter.',grit:'Push the rotor through saturation.',impact:'Lengthen the industrial hits.',pulse:'Increase amplitude modulation.',steel:'Spread the FM ratios apart.',
    rings:'Move from harmonic overtones to glassy partials.',collision:'Increase the density of bell strikes.',mallet:'Sharpen the attack of the struck partials.',shimmer:'Bring out the upper partials.',decay:'Set how long each note rings out.',
    cutoff:'Open the acid filter.',resonance:'Emphasize the cutoff frequency.',slide:'Glide between pitches.',accent:'Emphasize syncopated steps.',squash:'Push the phrase into saturation.',
@@ -227,6 +231,7 @@ function describe(el){
   };
   if(help[el.dataset.parameter])return help[el.dataset.parameter]
  }
+ if(key==='tensionOrb')return 'Drag right to raise target pressure and up to increase friction with the default axes. The rope straightens as pressure builds.';
  if(key==="tensionChord")return "Choose the material. This changes harmonic spacing, ringing time and friction color.";
  if(topics[key])return topics[key];
  if(Object.hasOwn(foundry,key))return foundry[key].hint;

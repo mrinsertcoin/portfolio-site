@@ -2,6 +2,7 @@
 // The first two parameters are the default pad assignments. All timbres also
 // support gesture recording, custom corners and the shared modulation matrix.
 window.foundry={
+ tension:window.tensionSpec,
  reactor:{name:'Reactor',color:'#f8d752',mode:'Machine',types:['Turbine','Piston','Arc','Crusher'],presets:['Boiler room','Cold press','Live wire','Foundry'],
  keys:['torque','heat','grit','impact','speed','width','space','pulse','steel','level'],
  hint:'Raise Torque for faster rotor modulation. Heat opens the exhaust filter. Impact adds clocked piston strikes.',
@@ -39,6 +40,11 @@ for(const [id,d] of Object.entries(foundry)){
  kind.parentNode.firstChild.nodeValue=d.mode;kind.setAttribute('aria-label',d.mode);
  d.types.forEach((v,i)=>kind.options[i].text=v);
  panel.querySelector('p').textContent=d.hint;
+ if(id==='tension'){
+  const b=document.createElement('button');b.id='tensionRelease';b.textContent='↯ Release';
+  b.dataset.explain='Let go of the load and hear the line whip back. It tightens again over the next 1.5 seconds.';
+  panel.querySelector('.exoControls').append(b)
+ }
  panel.classList.add('newSynth');
  document.getElementById('matrixPanel').before(panel)
 }
@@ -71,7 +77,11 @@ window.newVoice=(id,ac,out,mapped,dispose,clock,tempo)=>{
  const hz=p=>440*2**((p.root-69)/12);
  const rand=n=>{const s=Math.sin(n*452.78+43.1)*43577;return s-Math.floor(s)};
  let control=()=>{},strike=()=>{},feedback=null;
- if(id==='reactor'){
+ let cable;
+ if(id==='tension'){
+  cable=tensionVoice({ac,bus,gain,eq,osc,pan,source,env,set,hz,time,mapped,clock});
+  control=cable.control;strike=cable.strike
+ }else if(id==='reactor'){
   const exhaust=eq(bus,'lowpass',700,1.3),crusher=ac.createWaveShaper();crusher.oversample='2x';
   crusher.curve=Float32Array.from({length:2049},(_,i)=>.42*Math.tanh((i/1024-1)*3));crusher.connect(exhaust);
   const drive=gain(crusher,1),rotor=gain(drive,.24),lfo=gain(rotor.gain,.08),spin=osc(lfo,5);
@@ -197,9 +207,10 @@ window.newVoice=(id,ac,out,mapped,dispose,clock,tempo)=>{
   if(on){last=-1;tick();timer=setInterval(tick,25);set(fader.gain,1,id==='choir'?.24:.012)}
   else{set(fader.gain,0,fast?.003:.047);cleanup=setTimeout(destroy,500)}
  }
- return {time,power,destroy,spectrum(){meter.getByteFrequencyData(bins);return bins},flash:()=>Math.max(0,1-(time()-flash)*3)}
+ return {time,power,destroy,cable,spectrum(){meter.getByteFrequencyData(bins);return bins},flash:()=>Math.max(0,1-(time()-flash)*3)}
 };
-window.paintVoice=(id,c,r,q,t,fft,hit,phase)=>{
+window.paintVoice=(id,c,r,q,t,fft,hit,phase,cable)=>{
+ if(id==="tension")return drawTension(c,r,q,t,cable);
  const {sin,cos,PI}=Math,tau=2*PI,color=foundry[id].color;
  const energy=(fft?.[2]||0)/255;
  c.save();c.scale(r,r);c.lineWidth=1/r;c.strokeStyle=color;c.fillStyle=color;

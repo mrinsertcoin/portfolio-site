@@ -163,6 +163,7 @@ window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,l
   const p=current(),active=audible();
   if(active&&!graph)graph=spec?window.newVoice(id,...listen(),mapped,()=>{graph=null},clock,tempo):id==='exo'?synth(...listen()):window.buildInstrument(id,...listen(),mapped,()=>{graph=null});
   graph?.power(active);
+  if(id==='tension')$('Release').disabled=playing()&&!allowed();
   $('Listen').disabled=playing();
   $('Listen').textContent=solo?'■ Stop':'▶ Listen';
   $('Layer').ariaPressed=String(p.on);
@@ -192,6 +193,11 @@ window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,l
   if(play){if(playing())p.on=true;else solo=true}
   commit(p,done);sync()
  }
+ if(id==='tension')$('Release').onclick=()=>{
+  if(!playing()){solo=true;sync()}
+  else if(!current().on)edit({on:true});
+  if(audible())graph.cable.release()
+ };
  $('Listen').onclick=()=>{solo=!solo;sync()};
  $('Layer').onclick=()=>edit({on:!current().on,preset:current().preset});
  $('Orbit').onclick=()=>edit({orbit:!current().orbit,preset:current().preset});
@@ -254,7 +260,7 @@ window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,l
    ctx.beginPath();ctx.arc(a,b,radius,0,tau);
    if(fill){ctx.fillStyle=color;ctx.fill()}else{ctx.strokeStyle=color;ctx.stroke()}
   }
-  if(spec)window.paintVoice(id,ctx,r,q,u,bins,reduced.matches?0:graph?.flash()||0,clock(u));
+  if(spec)window.paintVoice(id,ctx,r,q,u,bins,reduced.matches?0:graph?.flash()||0,clock(u),reduced.matches||!audible()?null:graph?.cable?.state());
   else if(abyss){
    const heat=q.pressure*.01,warp=q.fracture*.01;
    const glow=ctx.createRadialGradient(0,0,r*.17,0,0,r*1.34);

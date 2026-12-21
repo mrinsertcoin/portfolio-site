@@ -214,6 +214,7 @@ function describe(el){
  const key=el.dataset.space||el.dataset.tool||el.id;
  if(el.dataset.parameter){
   const help={
+   pull:'Take up slack to raise the pitch and tighten the bundle.',friction:'Bring out the rough grip and slip of individual fibers.',hull:'Blend in low beating resonances under the line.',winch:'Add clocked metal ratchets. Above 55% the winch doubles its rate.',strain:'Set how far the creak bends upward as load increases.',recoil:'Set the strength and ringing time of Release.',
    torque:'Increase the rotor rate and FM depth.',heat:'Open the exhaust filter.',grit:'Push the rotor through saturation.',impact:'Lengthen the industrial hits.',pulse:'Increase amplitude modulation.',steel:'Spread the FM ratios apart.',
    rings:'Move from harmonic overtones to glassy partials.',collision:'Increase the density of bell strikes.',mallet:'Sharpen the attack of the struck partials.',shimmer:'Bring out the upper partials.',decay:'Set how long each note rings out.',
    cutoff:'Open the acid filter.',resonance:'Emphasize the cutoff frequency.',slide:'Glide between pitches.',accent:'Emphasize syncopated steps.',squash:'Push the phrase into saturation.',
@@ -226,12 +227,13 @@ function describe(el){
   };
   if(help[el.dataset.parameter])return help[el.dataset.parameter]
  }
+ if(key==="tensionChord")return "Choose the material. This changes harmonic spacing, ringing time and friction color.";
  if(topics[key])return topics[key];
  if(Object.hasOwn(foundry,key))return foundry[key].hint;
  if(Object.hasOwn(tools30,key))return tools30[key].tip;
- if(key==='layers')return 'Blend the nine instruments, switch layers on, or solo an engine.';
+ if(key==='layers')return 'Blend the ten instruments, switch layers on, or solo an engine.';
  if(key==='master')return 'Polish the whole mix with three bands of EQ and adjustable compression.';
- const part=key.match(/^(exo|abyss|rift|reactor|prism|acid|relay|choir|swarm)(.+)$/);
+ const part=key.match(/^(exo|abyss|rift|reactor|prism|acid|relay|choir|swarm|tension)(.+)$/);
  if(part){
   const suffix=part[2];
   if(['X','Y'].includes(suffix))return 'Assign a parameter to the '+suffix+' axis. Choosing the other axis’s parameter swaps them. The previous parameter returns as a slider.';

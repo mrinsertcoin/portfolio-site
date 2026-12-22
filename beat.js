@@ -324,12 +324,19 @@ const spaces={
  engines:{label:'Engines',icon:'M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M3 11C-6 24 31 4 21 6',tools:{exo:'Exosphere',abyss:'Abyss',rift:'Rift',...Object.fromEntries(Object.entries(foundry).map(([k,v])=>[k,v.name])),matrix:'Matrix'}},
  perform:{label:'Perform',icon:'M3 2h7v7H3zM14 2h7v7h-7zM3 13h7v5H3zM14 13h7v5h-7z',
   tools:{perform:'XY pad',scene:'Scenes',auto:'Automation',stage:'Stage'}},
- song:{label:'Song',icon:'M2 3h7v5H2zM11 3h11v5H11zM2 12h13v5H2zM17 12h5v5h-5z',tools:{arrange:'Arrange',projects:'Projects',timeline:'Timeline',vault:'Vault'}},
+ song:{label:'Song',icon:'M2 3h7v5H2zM11 3h11v5H11zM2 12h13v5H2zM17 12h5v5h-5z',tools:{arrange:'Arrange',timeline:'Timeline',vault:'Vault'}},
  mix:{label:'Mix',icon:'M5 2v16M12 2v16M19 2v16M2 6h6M9 14h6M16 8h6',
   tools:{mix:'Tracks',layers:'Layers',master:'Master',rackFX:'FX rack',spatial:'Spatial',stems:'Stems'}}
 };
 const nav=deck.querySelector('.deck-tabs'),toolbar=deck.querySelector('.unitButtons');
 const modulesUI=new Map();
+const picker=document.createElement('select');
+picker.setAttribute('aria-label','Engine');
+for(const [key,name] of Object.entries(spaces.engines.tools)){
+ if(key!=='matrix')picker.add(new Option(name,key))
+}
+picker.onchange=()=>choose('engines',picker.value);
+toolbar.prepend(picker);
 let currentSpace='pattern';
 for(const [id,space] of Object.entries(spaces)){
  space.last=Object.keys(space.tools)[0];
@@ -338,7 +345,7 @@ for(const [id,space] of Object.entries(spaces)){
  space.tab.dataset.space=id;
  for(const [name,title] of Object.entries(space.tools)){
   const panel=$(name+'Panel'),btn=$(name+'Btn')||document.createElement('button');
-  btn.textContent=title;btn.dataset.tool=name;btn.onclick=()=>choose(id,name);
+  btn.textContent=title;btn.dataset.tool=name;btn.onclick=()=>choose(id,name==="matrix"&&deck.dataset.mode==="matrix"?picker.value:name);
   toolbar.append(btn);modulesUI.set(name,{id,btn,panel})
  }
 }
@@ -365,8 +372,13 @@ function mode(name){
  for(const [key,space] of Object.entries(spaces))space.tab.ariaPressed=String(key===id);
  toolbar.hidden=Object.keys(spaces[id].tools).length===1;
  for(const [key,{id:owner,btn,panel}] of modulesUI){
-  btn.hidden=owner!==id;btn.ariaPressed=String(key===name);
+  btn.hidden=owner!==id||(id==='engines'&&key!=='matrix');btn.ariaPressed=String(key===name);
   if(panel){panel.hidden=key!==name;btn.ariaExpanded=String(!panel.hidden)}
+ }
+ picker.hidden=id!=='engines';
+ if(id==='engines'){
+  if(name!=='matrix')picker.value=name;
+  picker.disabled=false
  }
  $('notes').hidden=name!=='notes';
  if(name==='notes'&&s)drawNotes();
@@ -537,6 +549,7 @@ window.addEventListener('blur',releaseRoll);
 window.addEventListener('keyup',e=>{if(holding>=0&&e.key.toLowerCase()==='qwer'[holding])releaseRoll()});
 window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
+ if($('projectDesk').open)return;
  if(k==='escape'&&deck.classList.contains('expanded')){toggleFull();return}
  if(!deck.contains(document.activeElement)&&!deck.classList.contains('expanded'))return;
  if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select,input,textarea')||e.defaultPrevented)return;

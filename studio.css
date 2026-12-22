@@ -489,15 +489,15 @@ html.deck-open{overflow:hidden}
 
 /* Song timeline and local projects */
 #beat:not(.simple) .deck-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
-#beat #units .songUI{padding:18px;background:#131413}
+#beat :is(#units,#projectDesk) .songUI{padding:18px;background:#131413}
 #beat .songTop,#beat .songLine,#beat .projectRow{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 #beat .songLine{margin-top:14px}
 #beat .songTop strong{margin-right:auto}
 #beat .songUI fieldset{margin:0;padding:0;border:0;min-width:0}
-#beat #units .songUI :is(button,select,input:not([hidden])){font:13px Arial;padding:0 12px;border:1px solid #434441;background:#252624;border-radius:6px;color:#eee;height:40px;min-width:0;max-width:100%;margin:0}
-#beat #units .songUI input:not([hidden]){flex:1;min-width:130px;cursor:text}
-#beat #units .songUI button:hover:not(:disabled){border-color:#ff8755}
-#beat #units .songUI :is(#songPlay,#addPart,#saveProject){background:var(--hot);color:#141414;font-weight:bold;border-color:transparent}
+#beat :is(#units,#projectDesk) .songUI :is(button,select,input:not([hidden])){font:13px Arial;padding:0 12px;border:1px solid #434441;background:#252624;border-radius:6px;color:#eee;height:40px;min-width:0;max-width:100%;margin:0}
+#beat :is(#units,#projectDesk) .songUI input:not([hidden]){flex:1;min-width:130px;cursor:text}
+#beat :is(#units,#projectDesk) .songUI button:hover:not(:disabled){border-color:#ff8755}
+#beat :is(#units,#projectDesk) .songUI :is(#songPlay,#addPart,#saveProject){background:var(--hot);color:#141414;font-weight:bold;border-color:transparent}
 #beat .songUI :is(span,small),#songCursor{font:12px monospace;color:#c3c4bd;letter-spacing:0;text-transform:none}
 #beat .songUI #songTime,#beat .songUI #draftState{color:#ffad84}
 #beat #songStrip{display:flex;gap:5px;overflow-x:auto;padding:5px 3px 10px;margin:14px -3px 0;scrollbar-color:#555 transparent}
@@ -509,17 +509,17 @@ html.deck-open{overflow:hidden}
 #beat #partEditor{margin-top:16px;border-top:1px solid var(--edge)}
 #beat #partTracks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
 #beat #units #partTracks button{padding:0 3px;color:#aaa}
-#beat #units .songUI button[aria-pressed=true]:not([draggable]){background:#39261d;color:#ffab87;border-color:#c5673d}
-#beat #units .songUI button:disabled{opacity:.42}
+#beat :is(#units,#projectDesk) .songUI button[aria-pressed=true]:not([draggable]){background:#39261d;color:#ffab87;border-color:#c5673d}
+#beat :is(#units,#projectDesk) .songUI button:disabled{opacity:.42}
 #beat #projectRows{margin-top:18px}
 #beat .projectRow{border-top:1px solid var(--edge);padding:10px 0}
 #beat .projectRow b{flex:1;font:500 14px Arial;overflow-wrap:anywhere;min-width:90px}
-#beat #units .songUI [hidden]{display:none}
+#beat :is(#units,#projectDesk) .songUI [hidden]{display:none}
 @media(max-width:720px){
- #beat #units .songUI{padding:11px}
+ #beat :is(#units,#projectDesk) .songUI{padding:11px}
  #beat #partTracks{grid-template-columns:repeat(3,minmax(0,1fr))}
- #beat #units .songUI :is(button,select,input:not([hidden])){font-size:12px;padding:0 8px}
- #beat #units .songUI input:not([hidden]){font-size:16px}
+ #beat :is(#units,#projectDesk) .songUI :is(button,select,input:not([hidden])){font-size:12px;padding:0 8px}
+ #beat :is(#units,#projectDesk) .songUI input:not([hidden]){font-size:16px}
  #beat .songTop strong{flex-basis:100%}
  #beat .songTop span{margin-right:auto}
  #beat .songLine>*{flex:auto}
@@ -528,13 +528,13 @@ html.deck-open{overflow:hidden}
  #beat #units #songPlay{margin-left:0}
  #beat .songLine #songSource{max-width:100%;width:48%}
 }
-#beat #units .songUI button[aria-pressed=true]:not([draggable]){color:#ffcab0;border-color:#ee814f}
+#beat :is(#units,#projectDesk) .songUI button[aria-pressed=true]:not([draggable]){color:#ffcab0;border-color:#ee814f}
 #beat #units #partTracks button[aria-pressed=true]{color:#ffcab0;background:#49281a}
 #beat #units #partTracks button[aria-pressed=false]{border-color:#353633;color:#999}
 #beat #units #songStrip button{grid-template-rows:auto auto auto}
 #beat #units #songStrip b{white-space:nowrap;min-width:0}
 #beat .songUI .songTop{display:flex}
-#beat #units .songUI button:focus-visible{outline-offset:-3px}
+#beat :is(#units,#projectDesk) .songUI button:focus-visible{outline-offset:-3px}
 #beat #units #songFile{display:none}
 @media(max-width:720px){
  #beat #arrangePanel .songTop{display:grid;grid-template-columns:1fr auto auto}
@@ -813,9 +813,9 @@ html.deck-open{overflow:hidden}
 #beat #units #stagePanel .stageGrid+.stageGrid button{min-height:44px;font-size:12px;padding:0 4px}
 #beat #units .pro [hidden],#beat #units .pro[hidden]{display:none!important}
 #beat #versionGraph{position:relative;overflow:auto;max-height:180px;margin-top:12px}
-#beat #units #versionGraph button{position:absolute;z-index:1;padding:0;width:36px;height:28px;border-radius:14px;font:12px monospace}
+#beat :is(#units,#projectDesk) #versionGraph button{position:absolute;z-index:1;padding:0;width:36px;height:28px;border-radius:14px;font:12px monospace}
 #beat #versionGraph i{position:absolute;border-bottom:1px solid #72ab99;border-left:1px solid #72ab99;border-radius:0 0 0 10px}
-#beat #units #versionGraph [aria-pressed=true]{background:#96efd2;color:#13251d}
+#beat :is(#units,#projectDesk) #versionGraph [aria-pressed=true]{background:#96efd2;color:#13251d}
 #beat[data-workspace=engines] #units .unitButtons{grid-template-columns:repeat(7,minmax(0,1fr))}
 #beat #units [data-tool=fracture]{color:#ff805b}
 #beat #units [data-tool=parasite]{color:#c4ed64}
@@ -837,3 +837,35 @@ html.deck-open{overflow:hidden}
 #beat .spaceMap .south{bottom:7px}
 #beat #units .exoTelemetry button{pointer-events:auto;position:relative;z-index:2;min-height:36px}
 #beat #units [data-tool=faultline]{color:#ffb394}
+/* Project desk */
+#beat #projectDesk{width:min(630px,94vw);max-height:85dvh;margin:auto;padding:0;border:1px solid #494b47;border-radius:16px;background:#131413;color:white;overscroll-behavior:contain;box-shadow:0 24px 96px #0009}
+#projectDesk::backdrop{background:#050605ae;backdrop-filter:blur(6px)}
+#beat #projectDesk [hidden],#beat.sharing :is(#fileDesk,#saveLight),#beat #units .unitButtons select[hidden]{display:none!important}
+#beat #projectDesk section{border:0;padding:0;margin:0}
+#beat #projectDesk .fileTabs{display:flex;gap:4px;padding-bottom:14px;border-bottom:1px solid #373936;margin-bottom:20px}
+#beat #projectDesk .fileTabs button{background:transparent;border:0;flex:0 1 auto;padding-inline:clamp(7px,2vw,16px);width:auto}
+#beat #projectDesk .fileTabs button[aria-pressed=true]{color:#ffad86;background:#34261f}
+#beat #projectDesk .fileTabs button:last-child{margin-left:auto;font-size:23px}
+#beat #projectDesk p{font:14px/1.5 Arial;color:#c3c4bd;letter-spacing:normal;margin:14px 0;max-width:none;overflow-wrap:anywhere}
+#beat #projectDesk label{font:11px monospace;letter-spacing:1.4px;color:#c3c4bd;display:block;margin-bottom:7px}
+#beat #projectDesk #projectName{display:block;width:100%;font-size:17px;background:#1a1b19;height:46px}
+#beat #projectDesk #fileHome>.songLine button{flex:1;font-weight:bold;height:44px}
+#beat #projectDesk #backupSong,#beat #fileDesk{background:var(--hot);color:#110f0d;border:none;font-weight:bold}
+#beat #projectDesk #saveProject{background:#292a28;color:white}
+#beat #projectDesk #projectMsg,#beat #projectDesk #draftState{color:#a7e7d0;font:13px/1.5 Arial}
+#beat #projectDesk details{border-top:1px solid #383936;padding:14px 0;font:14px/1.5 Arial}
+#beat #projectDesk summary{cursor:pointer;color:#eee}
+#beat #projectDesk #toVisual{display:inline-flex}
+#beat #fileDesk{border-radius:7px;height:34px;margin-bottom:9px;padding:0 12px;font:600 13px Arial}
+#beat #saveLight{color:#a7e7d0;font:12px Arial;text-transform:none;letter-spacing:0}
+#beat #saveLight.atRisk{color:#ff945a}
+#beat[data-workspace=engines] #units .unitButtons{grid-template-columns:minmax(0,1fr) minmax(88px,20%);gap:10px}
+#beat #units .unitButtons select{width:100%;min-width:0;background:#252624;color:white;border:1px solid #50524e;border-radius:7px;font:15px Arial;padding:0 12px;height:40px}
+#beat[data-workspace=engines] #units .unitButtons [data-tool=matrix]{grid-column:auto;height:40px}
+@media(max-width:750px){
+ #beat #saveLight{order:10;width:100%;padding-bottom:8px;font-size:11px}
+ #beat #fileDesk{padding:0 8px;font-size:12px;margin-left:auto}
+ #beat #shardToggle{margin-left:0}
+ #beat #complexity button{padding-inline:5px;font-size:12px}
+ #beat #expand span,#beat #guideToggle span,#beat #shardToggle span{display:none}
+}

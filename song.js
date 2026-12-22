@@ -5,13 +5,13 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
  let parts=[],selected=0,drag=-1,undo=[],running=false,live=-1,prior,confirm='',draftOK=true;
  const title=()=>$('projectName').value.trim()||'Untitled';
  const bars=()=>parts.reduce((n,p)=>n+p.bars,0);
- let versions;
+ let versions,lastDownload='';
  const project=()=>({version:versions?.head,format:'LF-1',title:title(),updated:Date.now(),loop:current(),parts});
  const hint=text=>$('songHint').textContent=text,msg=text=>$('projectMsg').textContent=text;
  // A repeated section should not duplicate the audio in every saved copy.
  function serialize(obj){
   const clips=[];
-  const data=JSON.stringify(obj,(key,value)=>{
+  const data=JSON.stringify({...obj,clips:undefined},(key,value)=>{
    if(key!=='clip'||typeof value!=='string')return value;
    let index=clips.indexOf(value);
    if(index===-1)index=clips.push(value)-1;
@@ -22,9 +22,13 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
  function persist(){if(window.inShard)return;
   if(running)return;
   versions?.changed();
-  try{localStorage.setItem(draftKey,serialize(project()));draftOK=true}catch{draftOK=false}
-  $('draftState').textContent=draftOK?'Draft saved on this device':'Storage full · export a file';
-  if(!draftOK)hint('Draft could not be saved. Export a file in Projects.')
+  const p=project(),stamp=lastDownload&&serialize({...p,updated:0});
+  if(lastDownload&&lastDownload!==stamp){lastDownload='';msg('Edited since download. Save a new file to include your changes.')}
+  try{localStorage.setItem(draftKey,serialize(p));draftOK=true}catch{draftOK=false}
+  $('saveLight').textContent=!draftOK?'Save file now':lastDownload?'Check download':'Saved in browser';
+  $('saveLight').classList.toggle('atRisk',!draftOK);
+  $('draftState').textContent=draftOK?'Autosaved in this browser only':'Browser save failed · save a file now';
+  if(!draftOK)hint('Draft could not be saved. Use Save / Open to save a file.')
  }
  function duration(){
   const n=bars(),length=240*n/current().patch.tempo,seconds=Math.round(length);
@@ -213,15 +217,66 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
  $('saveProject').onclick=()=>{
   try{const p=project();localStorage.setItem(prefix+crypto.randomUUID(),serialize(p));list();msg('Saved '+p.title+' in this browser.')}catch{msg('Unable to save here. Export a file instead.')}
  };
- $('backupSong').onclick=()=>{
-  const link=document.createElement('a');link.download=title().replace(/[^a-z0-9 _-]/gi,'_')+'.loop.json';
-  link.href=URL.createObjectURL(new Blob([serialize(project())],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ const desk=$('projectDesk'),tabs=[...desk.querySelector('.fileTabs').children];
+ function tab(i){
+  if(running)halt();
+  ['fileHome','versions','lessons'].forEach((id,j)=>{
+   $(id).hidden=i!==j;tabs[j].ariaPressed=String(i===j)
+  });
+  if(i===1)versions.show();
+  desk.scrollTop=0
+ }
+ tabs.forEach((b,i)=>b.onclick=()=>i===3?desk.close():tab(i));
+ desk.onclose=()=>{if(running)halt()};
+ $('fileDesk').onclick=()=>{
+  if(window.inShard)return $('shardToggle').click();
+  if(running)halt();
+  persist();list();tab(0);desk.showModal()
+ };
+ $('startGuide').onclick=()=>{desk.close();$('guideToggle').click()};
+ $('toVisual').addEventListener('click',()=>desk.close(),true);
+ window.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'&&!window.inShard&&($('beat').contains(document.activeElement)||$('beat').classList.contains('expanded'))){
+   e.preventDefault();if(e.repeat)return;
+   if(!desk.open)$('fileDesk').click();
+   tab(0);$('backupSong').click()
+  }
+ });
+ window.addEventListener('beforeunload',e=>{
+  if(!draftOK&&!window.inShard){e.preventDefault();e.returnValue=''}
+ });
+ $('backupSong').onclick=async()=>{
+  if(window.inShard||running)return;
+  const draft=copy(project());
+  $('backupSong').disabled=true;
+  try{
+   validate(copy(draft));
+   const raw=await versions.bundle(draft);
+   if(serialize({...draft,updated:0})!==serialize({...project(),updated:0}))return msg('Draft changed. Save again.');
+   const link=document.createElement('a');link.download=draft.title.replace(/[^a-z0-9 _-]/gi,'_')+'.loop.json';
+   link.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+   lastDownload=serialize({...draft,updated:0});persist();
+   msg('Check Downloads for '+link.download+'. Once the download finishes, you can close the studio.')
+  }catch{msg('Complete file unavailable. Check version storage or save a draft without history.');$('draftOnly').hidden=false}
+  finally{$('backupSong').disabled=false}
+ };
+ $('draftOnly').onclick=()=>{
+  if(running||window.inShard)return;
+  const link=document.createElement('a');link.download=title().replace(/[^a-z0-9 _-]/gi,'_')+'.draft.loop.json';
+  link.href=URL.createObjectURL(new Blob([serialize({...project(),version:null})],{type:'application/json'}));
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  msg('Draft only. Check Downloads before closing. Version history is excluded.')
  };
  $('importSong').onclick=()=>$('songFile').click();
  $('songFile').onchange=async e=>{
-  const file=e.target.files[0];if(!file)return;e.target.value='';
-  try{if(file.size>15000000)throw Error();const obj=readStudioJSON(await file.text());if(running)return msg('Stop the song before importing.');open(obj)}
-  catch{msg('Could not import. Choose a valid Loop Studio project file.')}
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  $('importSong').disabled=true;
+  try{
+   const count=await versions.loadFile(await file.text());
+   lastDownload='';persist();
+   msg('Opened '+title()+' · '+count+' saved version'+(count===1?'':'s')+'. Previous draft available under browser copies.')
+  }catch{msg('Could not open this file. Check the project format and available browser storage.')}
+  finally{$('importSong').disabled=false}
  };
  versions=window.createVersions({project,serialize,validate,open,persist,busy:()=>running,halt,hear:loop=>start([{...loop,bars:2}],false)});
  try{

@@ -28,7 +28,7 @@ window.createVersions=({project,serialize,validate,open,persist,busy,halt,hear})
  }
  let refreshDiff;
  function changed(){
-  if(!selected||document.getElementById('projectsPanel').hidden)return;
+  if(!selected||!document.getElementById('projectDesk').open||$('s').hidden)return;
   clearTimeout(refreshDiff);
   refreshDiff=setTimeout(()=>{if(selected)select(selected).catch(failed)},160)
  }
@@ -187,12 +187,21 @@ window.createVersions=({project,serialize,validate,open,persist,busy,halt,hear})
   link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
  });
  $('Import').onclick=()=>$('File').click();
- $('File').onchange=run(async()=>{
-  const file=$('File').files[0];$('File').value='';if(!file)return;
+ async function bundle(draft){
+  const records=[];
+  if(draft.version){
+   const rows=await transaction('readonly',meta=>meta.getAll());
+   const base=rows.find(v=>v.id===draft.version);
+   if(!base)throw Error('Missing history');
+   for(const v of rows.filter(v=>v.track===base.track).sort((a,b)=>a.time-b.time)){
+    const raw=await read(v.id);parse(raw);records.push({...v,raw})
+   }
+  }
+  return JSON.stringify({format:'LF-project-2',draft:serialize(draft),records})
+ }
+ function unpack(obj){
   const track=uuid(),map=new Map(),items=[];
-  try{
-   const obj=JSON.parse(await file.text());
-   if(obj.format!=='LF-history-1'||!Array.isArray(obj.records)||!obj.records.length)throw Error();
+  if(!Array.isArray(obj.records))throw Error();
    for(const v of obj.records){
     if(typeof v.id!=='string'||map.has(v.id)||(v.parent!==null&&!map.has(v.parent))||typeof v.note!=='string'||typeof v.branch!=='string'||!Number.isFinite(v.time))throw Error();
     const id=uuid(),song=parse(v.raw);
@@ -200,8 +209,39 @@ window.createVersions=({project,serialize,validate,open,persist,busy,halt,hear})
     items.push({id,track,parent:map.get(v.parent)||null,time:v.time,title:song.title,note:v.note.slice(0,100),branch:v.branch.slice(0,32),raw:data(song)});
     map.set(v.id,id)
    }
-  }catch{return message('Choose a valid Loop Studio history backup.')}
-  await add(items);await refresh(track);message('Imported a separate history. Select a version to restore it.')
+
+  return {track,map,items}
+ }
+ async function loadFile(raw){
+  const obj=readStudioJSON(raw);
+  if(!['LF-project-2','LF-history-1','LF-1'].includes(obj.format))throw Error();
+  const {items,map}=unpack(obj.format==='LF-1'?{records:[]}:obj);
+  const old=obj.format==='LF-history-1';
+  const draft=old?parse(items.at(-1).raw):obj.format==='LF-1'?validate(obj):parse(obj.draft);
+  if(obj.format==='LF-project-2'&&draft.version!=null&&!map.has(draft.version))throw Error();
+  draft.version=old?items.at(-1).id:map.get(draft.version)||null;
+  if(window.inShard||busy()||working)throw Error();
+  working=true;
+  try{
+   const prev=structuredClone(project()),before=data(prev);
+   const writes=[...items];
+   if(before!==data(draft)){
+    const parent=prev.version?await transaction('readonly',meta=>meta.get(prev.version)):null;
+    writes.push(snapshot(prev,parent,'Before opening '+draft.title,'safety'))
+   }
+   if(writes.length)await add(writes);
+   if(window.inShard||busy()||before!==data(project()))throw Error();
+   open(draft);return items.length
+  }finally{working=false}
+ }
+ $('File').onchange=run(async()=>{
+  const file=$('File').files[0];$('File').value='';if(!file)return;
+  try{
+   const obj=readStudioJSON(await file.text());
+   if(obj.format!=='LF-history-1'||!obj.records?.length)throw Error();
+   const {items,track}=unpack(obj);
+   await add(items);await refresh(track);message('Imported a separate history. Select a version to restore it.')
+  }catch{message('Check the history file and browser storage.')}
  });
  roomButton.onclick=run(async()=>{
   const status=document.getElementById('shardStatus');
@@ -209,6 +249,6 @@ window.createVersions=({project,serialize,validate,open,persist,busy,halt,hear})
   catch{roomButton.textContent='Save failed';status.textContent='Check browser storage'}
   setTimeout(()=>roomButton.textContent='Save version',2300)
  });
- return {changed,get head(){return head},set head(id){head=typeof id==='string'?id:null},resetRoom(){roomHead=null},
+ return {bundle,loadFile,changed,get head(){return head},set head(id){head=typeof id==='string'?id:null},resetRoom(){roomHead=null},
   show(){refresh(undefined,head).catch(failed)}}
 };

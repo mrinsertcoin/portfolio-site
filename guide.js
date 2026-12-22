@@ -135,9 +135,9 @@ const topics={
  newSong:'Start an empty timeline with the current loop. Save a copy first to keep the old arrangement permanently.',
  projectName:'Give your project a name so you can find it among your local saves.',
  saveProject:'Make a named copy of the current loop and arrangement in this browser. Clearing site data removes local copies.',
- backupSong:'Download an editable .loop.json file containing your loop and song sections. This is the portable backup.',
+ backupSong:'Download an editable .loop.json file containing your loop, song sections, samples and history. This is the portable backup.',
  importSong:'Open a Loop Studio .loop.json backup from a device. You can restore the previous draft afterward.',
- draftState:'The draft saves automatically in this browser. Use Export file for a separate backup.'
+ draftState:'The draft saves automatically in this browser. Use Save / Open → Save file for a separate backup.'
 };
 const knobs={
  Sub:'The frequency the kick settles on. Lower values give a deeper fundamental. Try 42–50 Hz for a solid low end.',

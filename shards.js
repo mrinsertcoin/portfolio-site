@@ -29,7 +29,7 @@ async function request(data){
   return result
  }finally{clearTimeout(timeout)}
 }
-const errors={full:'All five seats are taken.',closed:'Host ended the room or it expired.',expired:'Your seat expired.',size:'Loop too large. Shorten recorded gestures.',invalid:'Check your invite code.',patch:'This loop is incompatible.',busy:'Room busy. Try again.',record:'Finish recording or morphing first.',clip:'Choose a built-in Rift source first.',origin:'Open the studio on linusrfloyd.de.'};
+const errors={full:'All five seats are taken.',closed:'Host ended the room or it expired.',expired:'Your seat expired.',size:'Loop too large. Shorten recorded gestures.',invalid:'Check your invite code.',patch:'This loop is incompatible.',busy:'Room busy. Try again.',record:'Finish recording or morphing first.',clip:'Remove Forge slices and choose a built-in Rift source first.',origin:'Open the studio on linusrfloyd.de.'};
 const parse=value=>value.trim().split('#studio/room/').pop().replace(/[-\s]/g,'').toUpperCase();
 window.connectStudio=api=>{
  const $=key=>document.getElementById('shard'+key),panel=$('Panel'),toggle=$('Toggle'),badge=toggle.querySelector('b');
@@ -116,7 +116,7 @@ window.connectStudio=api=>{
   else if(el.closest('#brush'))id='edit';
   else for(const [key,panel] of parts)if(panel?.contains(el)){id=key;break}
   if(!parts.has(id))return;
-  r.module=id;r.until=Date.now()+18000;
+  r.module=['fracture','parasite','timeline','vault','forge','stems'].includes(id)?null:({poly:'edit',stage:'perform',rackFX:'mix'})[id]||id;r.until=Date.now()+18000;
   schedule(r,60)
  }
  for(const event of ['pointerdown','click','input','keydown','change'])deck.addEventListener(event,touch);

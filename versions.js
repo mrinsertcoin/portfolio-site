@@ -1,7 +1,7 @@
 'use strict';
 // Append-only snapshots. Parent links survive branch changes and backup imports.
 // Store the index separately so browsing history never decodes every clip.
-window.createVersions=({project,serialize,validate,open,persist,busy})=>{
+window.createVersions=({project,serialize,validate,open,persist,busy,halt,hear})=>{
  const $=key=>document.getElementById('version'+key);
  const roomButton=document.getElementById('shardSave');
  const uuid=()=>crypto.randomUUID();
@@ -65,10 +65,29 @@ window.createVersions=({project,serialize,validate,open,persist,busy})=>{
    b.dataset.version=v.id;b.append(tag,note,date);list.append(b);
    b.onclick=()=>select(v).catch(failed)
   }
+  const graph=$('Graph');graph.replaceChildren();
+  const tree=index.filter(x=>x.track===menu.value);
+  const links=new Map();for(const v of tree){if(!links.has(v.parent))links.set(v.parent,[]);links.get(v.parent).push(v)}
+  let lane=0;
+  const paths=new Map();
+  for(const [i,v] of tree.entries()){
+   const from=paths.get(v.parent),split=links.get(v.parent)[0]!==v;
+   const pt={x:22+64*i,y:20+34*(split?++lane:from?.lane||0),lane:split?lane:from?.lane||0};
+   paths.set(v.id,pt);
+   const node=document.createElement('button');node.textContent=version(v);node.title=v.branch+' · '+v.note;node.dataset.version=v.id;
+   node.style.left=pt.x-18+'px';node.style.top=pt.y-14+'px';node.onclick=()=>select(v).catch(failed);
+   if(from){
+    const edge=document.createElement('i');edge.style.cssText='left:'+from.x+'px;top:'+from.y+'px;width:'+(pt.x-from.x)+'px;height:'+Math.max(1,pt.y-from.y)+'px';graph.append(edge)
+   }
+   graph.append(node)
+  }
+  graph.style.height=tree.length?46+34*lane+'px':'0px';
   await select(item(focus)||projects.get(menu.value))
  }
  async function select(v){
   selected=v;
+  $('B').disabled=$('Merge').disabled=!v;
+  for(const el of $('Graph').querySelectorAll('button'))el.ariaPressed=String(el.dataset.version===v?.id);
   $('Open').hidden=$('Fork').hidden=!v;$('Diff').textContent='';
   for(const b of $('List').children)b.ariaPressed=String(b.dataset.version===v?.id);
   if(!v)return;
@@ -129,7 +148,34 @@ window.createVersions=({project,serialize,validate,open,persist,busy})=>{
    try{await fn()}catch{failed()}finally{working=false}
   }
  }
- $('Save').onclick=run(()=>save());
+ $('A').onclick=()=>{if(window.inShard)return;halt();hear(structuredClone(project().loop));message('A · Draft loop for two bars at draft tempo.')};
+ $('B').onclick=run(async()=>{if(!selected||window.inShard)return;halt();const obj=parse(await read(selected.id));if(!window.inShard&&!busy()){hear(obj.loop);message('B · Selected loop for two bars at draft tempo.')}});
+ $('Halt').onclick=()=>halt();
+ $('Merge').onclick=run(async()=>{
+  if(!selected||window.inShard)return;
+  halt();
+  const v=selected,source=parse(await read(v.id)),song=structuredClone(project()),previous=data(song);
+  if(window.inShard||busy())return;
+  const part=$('Part').selectedIndex,a=source.loop.patch,b=song.loop.patch;
+  if(part<6){
+   for(let bar=0;bar<2;bar++)b.notes[bar][part]=a.notes[bar][part];
+   b.tracks[part]=a.tracks[part];
+   for(const k of ([['kick','rumble','punch'],[],[],['hats'],[],['low']][part]))b[k]=a[k]
+  }else if(part===6){
+   for(const k of [...Object.keys(instrumentParams),'links','focus'])b[k]=a[k]
+  }else if(part===7)song.parts=source.parts;
+  else if(part===8){b.lines=a.lines;b.motion=a.motion}
+  else{
+   b.tracks.forEach((t,i)=>{for(const k of ['level','pan','send','bass','air','fx','mute','solo'])t[k]=a.tracks[i][k]});
+   for(const k of ['master','tone','echo'])b[k]=a[k]
+  }
+  validate(song);
+  const base=snapshot(project(),item(head),'Before merge'),merged=snapshot(song,base,'Merge '+$('Part').selectedOptions[0].text+' from '+version(v));
+  await add([base,merged]);
+  if(window.inShard||busy()||data(project())!==previous)return message('Draft changed. The merge was saved separately.');
+  song.version=merged.id;open(song);await refresh(merged.track,merged.id);message('Merged into a new version. The original draft is preserved.')
+ });
+ $('Save').onclick=run(()=>{if(busy())halt();return save()});
  $('Open').onclick=run(()=>checkout(false));$('Fork').onclick=run(()=>checkout(true));
  $('Track').onchange=()=>refresh($('Track').value).catch(failed);
  $('Export').onclick=run(async()=>{

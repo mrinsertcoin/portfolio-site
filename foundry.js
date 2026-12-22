@@ -3,6 +3,14 @@
 // support gesture recording, custom corners and the shared modulation matrix.
 window.foundry={
  tension:window.tensionSpec,
+ fracture:{name:'Fracture',color:'#ff805b',mode:'Material',types:['Concrete','Sheet steel','Crushed glass','Rail'],presets:['Slab','Press shop','Brittle','Freight'],
+ keys:['impact','shards','decay','density','rust','width','space','mass','echo','level'],
+ hint:'Right increases the force. Up scatters smaller fragments. Density changes the number of strikes in each cycle.',
+ rows:[[33,0,.4,.02,42,38,53,60,12,84,25,60],[41,1,.6,-.36,74,55,34,72,24,46,24,55],[47,2,.1,.79,42,68,13,91,36,21,79,45],[29,3,.82,-.4,87,27,73,49,12,94,32,55]]},
+ parasite:{name:'Parasite',color:'#c4ed64',mode:'Host channel',types:['Kick','Drum','Hi-hat','Bass'],presets:['Leech','Veins','Static bloom','Undertow'],
+ keys:['bite','resonance','shift','sustain','grit','width','space','feed','echo','level'],
+ hint:'Choose a host channel and turn Layer on during playback. Listen alone feeds a test pulse through the resonator.',
+ rows:[[37,0,.48,-.22,29,52,62,52,14,65,41,54],[41,1,-.28,.6,55,42,22,82,28,86,26,57],[45,2,.32,.5,89,18,70,89,20,78,59,46],[31,3,.12,.62,16,76,43,66,34,69,55,47]]},
  reactor:{name:'Reactor',color:'#f8d752',mode:'Machine',types:['Turbine','Piston','Arc','Crusher'],presets:['Boiler room','Cold press','Live wire','Foundry'],
  keys:['torque','heat','grit','impact','speed','width','space','pulse','steel','level'],
  hint:'Raise Torque for faster rotor modulation. Heat opens the exhaust filter. Impact adds clocked piston strikes.',
@@ -90,7 +98,51 @@ window.newVoice=(id,ac,out,mapped,dispose,clock,tempo)=>{
  const rand=n=>{const s=Math.sin(n*452.78+43.1)*43577;return s-Math.floor(s)};
  let control=()=>{},strike=()=>{},feedback=null;
  let cable;
- if(id==='tension'){
+ let detach=()=>{};
+ if(id==='fracture'){
+  const dust=ac.createBuffer(1,Math.floor(ac.sampleRate*.09),ac.sampleRate);
+  const a=dust.getChannelData(0);for(let j=0;j<a.length;j++)a[j]=2*rand(j+1)-1;
+  strike=(p,at,k,dt)=>{
+   const hits=1+Math.floor(p.density*.105);
+   if((k*hits)%16>=hits)return;
+   const f=hz(p)*(2.1-p.mass*.014),strength=.24+.76*p.impact/100;
+   const ratios=[[1,1.51,2.77,4.35,6.42],[1,2.32,4.19,7.77,12.61],[2,4.7,8.4,14.7,21],[1,1.13,3.8,5.67,9.3]][p.chord];
+   const span=.04+p.decay*.011;
+   const out=pan(bus,(rand(k+5)-.5)*p.width*.012);
+   for(let j=0;j<ratios.length;j++){
+    const d=span*(p.chord===0?.34:1)/(1+j*.29),freq=f*ratios[j]*(1+p.rust*.0007*rand(k+j));
+    const o=osc(env(out,at,.28*strength/(1+j*.63),d,.001),freq,'sine',at,d+.01);
+    o.frequency.setValueAtTime(freq*(1.1+p.impact*.005),at);o.frequency.exponentialRampToValueAtTime(freq,at+.019)
+   }
+   for(let j=0;j<=p.shards*.07;j++){
+    const t=at+(j?rand(k+j)*(.02+dt*(.6+p.echo*.02)):0);
+    const tap=pan(bus,(rand(k+j+7)*2-1)*p.width*.01);
+    const b=ac.createBufferSource();b.buffer=dust;
+    const filter=eq(env(tap,t,strength*(j?.22:.65),.012+.053*rand(j+k),.0005),'bandpass',400+rand(k+j+3)*(800+p.impact*92),.7+p.chord);
+    b.connect(filter);source(b,t)
+   }
+  }
+ }else if(id==='parasite'){
+  const input=ac.createGain();
+  const drive=ac.createWaveShaper();drive.curve=Float32Array.from({length:1025},(_,i)=>Math.tanh(3*(i/512-1)));drive.oversample='2x';
+  const resonator=eq(bus,'bandpass',420,5),loop=ac.createDelay(.2),repeat=gain(loop,0),side=pan(bus,0);
+  input.connect(drive);drive.connect(resonator);resonator.connect(loop);loop.connect(repeat);loop.connect(side);
+  let host;
+  detach=()=>{if(host)host.disconnect(input);host=null;repeat.disconnect()};
+  control=(p,t)=>{
+   const tap=window.proTaps?.get(ac)?.[[0,1,3,5][p.chord]];
+   if(host!==tap){if(host)host.disconnect(input);host=tap;host?.connect(input)}
+   set(input.gain,(.2+p.feed*.03)*(1+p.grit*.12));
+   set(resonator.frequency,Math.min(14000,hz(p)*2**(p.shift/25)*(1+p.bite*.04)));
+   set(resonator.Q,1+p.resonance*.15);set(loop.delayTime,.007+p.echo*.0014);
+   set(side.pan,Math.sin(t*2.7)*p.width*.009);set(repeat.gain,p.sustain*.0083)
+  };
+  strike=(p,at,k)=>{
+   if(window.proRunning?.()||k%4)return;
+   const test=osc(env(input,at,.49,.21),180,'triangle',at,.22);
+   test.frequency.exponentialRampToValueAtTime(52,at+.1)
+  }
+ }else if(id==='tension'){
   cable=tensionVoice({ac,bus,source});
   control=cable.control
  }else if(id==='reactor'){
@@ -212,7 +264,7 @@ window.newVoice=(id,ac,out,mapped,dispose,clock,tempo)=>{
   }
  }
  function destroy(){
-  clearInterval(timer);clearTimeout(cleanup);meter.disconnect();feedback?.disconnect();cable?.destroy();
+  detach();clearInterval(timer);clearTimeout(cleanup);meter.disconnect();feedback?.disconnect();cable?.destroy();
   for(const node of live)node.stop();live.clear();dispose()
  }
  function power(v,fast=false){
@@ -234,7 +286,19 @@ window.paintVoice=(id,c,r,q,t,fft,hit,phase,cable)=>{
  const ring=(radius,alpha=1)=>{c.globalAlpha=alpha;c.beginPath();c.arc(0,0,radius,0,tau);c.stroke()};
  const light=c.createRadialGradient(0,0,0,0,0,1.1);light.addColorStop(0,color+'55');light.addColorStop(.52,color+'16');light.addColorStop(1,color+'00');
  c.fillStyle=light;c.fillRect(-1.1,-1.1,2.2,2.2);c.fillStyle=color;
- if(id==='reactor'){
+ if(id==='fracture'){
+  for(let i=0;i<54;i++){
+   const a=i*2.39996,u=.1+.78*Math.sqrt(i/54),d=u+hit*.17+q.shards*.0008;
+   c.save();c.translate(cos(a)*d,sin(a)*d);c.rotate(a+t*.28+hit*i*.026);
+   c.globalAlpha=.35+.6*(i%7)/7;path(3,x=>[[.14,0],[-.04,.073],[-.089,-.05],[.14,0]][Math.round(x*3)],i%4===0);c.restore()
+  }
+ }else if(id==='parasite'){
+  for(let j=0;j<34;j++){
+   c.globalAlpha=.18+.55*(1-j/34);
+   path(140,x=>{const a=x*tau,d=.44+.24*sin(j*.1+t)+.1*cos(a*7+j*.14+t*2)+(fft?.[Math.floor(x*45)]||0)*.0014;
+    return [cos(a+j*.043)*d,sin(a+j*.043)*d]})
+  }
+ }else if(id==='reactor'){
   for(let k=0;k<8;k++){
    const ra=.17+k*.112,steps=[8,18,24,16,36,64,28,92][k];
    ring(ra,.4);c.rotate(t*(k%2?1:-1)*(.07+q.torque*.005));

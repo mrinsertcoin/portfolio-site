@@ -2,6 +2,17 @@
 'use strict';
 const $=id=>document.getElementById(id),deck=$('beat'),toggle=$('guideToggle'),card=$('guideCard');
 const topics={
+ fracture:'Strike concrete, steel, glass or rail. Impact controls force, Shards scatters debris, and Density adds more strikes.',
+ parasite:'Turn Layer on and press Play to feed a selected channel through a resonant distortion and delay. Listen alone uses a test pulse.',
+ rackFX:'Select a channel and chain up to three effects. Depth sets the character, Mix blends dry and processed audio, and the arrows reorder inserts.',
+ poly:'Set independent lane lengths and hit probability. Write rhythm replaces the lane in both bars with evenly spaced pulses.',
+ forge:'Choose a channel, load audio or resample a WAV, trim the selection and preview. Load onto the lane to play it from the grid.',
+ timeline:'Select a target, then draw a curve. Engine X and Y follow your assigned axes. The curve spans two bars or the entire arrangement.',
+ stems:'Record six channel WAVs plus engine and return buses into an aligned ZIP for your DAW.',
+ stage:'Play a set with scene launches, channel mutes, effects and MIDI Learn. Existing scenes launch at the next bar.',
+ vault:'Copy a loop link or fork a community cut into your draft. Public publishing requires a separate GitHub confirmation.',
+ versionMerge:'Bring just one instrument, arrangement, automation or mix from the selected version into a new checkpoint.',
+ versionA:'Audition the current draft loop at the project tempo.',versionB:'Audition the selected loop at the same tempo.',
  matrix:'Connect a track, spectrum band, engine axis or tempo wave to another parameter. Turn on the destination layer to hear it.',
  engines:'Play Exosphere, Abyss and Rift separately or layer them on the same beat.',
  abyss:'Shape a choir of bass pipes. The glowing pressure rings respond to its sound.',
@@ -239,7 +250,7 @@ function describe(el){
  if(Object.hasOwn(tools30,key))return tools30[key].tip;
  if(key==='layers')return 'Blend the ten instruments, switch layers on, or solo an engine.';
  if(key==='master')return 'Polish the whole mix with three bands of EQ and adjustable compression.';
- const part=key.match(/^(exo|abyss|rift|reactor|prism|acid|relay|choir|swarm|tension)(.+)$/);
+ const part=key.match(/^(exo|abyss|rift|reactor|prism|acid|relay|choir|swarm|tension|fracture|parasite)(.+)$/);
  if(part){
   const suffix=part[2];
   if(['X','Y'].includes(suffix))return 'Assign a parameter to the '+suffix+' axis. Choosing the other axis’s parameter swaps them. The previous parameter returns as a slider.';

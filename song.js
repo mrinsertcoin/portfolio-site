@@ -145,7 +145,7 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
    ok(range(p.transpose??0,-12,12));
    if(p.sampleTuning)ok((arr(p.sampleTuning,4)||arr(p.sampleTuning,8))&&p.sampleTuning.every(x=>range(x,-12,12)));
    if(p.motion)ok(Array.isArray(p.motion.frames)&&[16,32,64].includes(p.motion.frames.length)&&p.motion.frames.every(frame));
-   window.validatePerformance(p,ok);
+   window.validatePerformance(p,ok);window.proValidate(p,ok);
    for(const k of ['low','hats','punch','master']){
     const unit=p[k];if(!unit)continue;
     ok(typeof unit.on==='boolean'&&arr(unit.values,k==='master'?4:6)&&unit.values.every((v,i)=>k==='master'&&i<3?range(v,-9,9):range(v,0,100)))
@@ -223,12 +223,12 @@ window.createArranger=({current,scenes,restore,start,halt,sounds,lanes})=>{
   try{if(file.size>15000000)throw Error();const obj=readStudioJSON(await file.text());if(running)return msg('Stop the song before importing.');open(obj)}
   catch{msg('Could not import. Choose a valid Loop Studio project file.')}
  };
- versions=window.createVersions({project,serialize,validate,open,persist,busy:()=>running});
+ versions=window.createVersions({project,serialize,validate,open,persist,busy:()=>running,halt,hear:loop=>start([{...loop,bars:2}],false)});
  try{
   const raw=localStorage.getItem(draftKey);
   if(raw){const p=validate(readStudioJSON(raw));versions.head=p.version;parts=p.parts;$('projectName').value=p.title==='Untitled'?'':p.title;restore(p.loop,false)}
  }catch{msg('The previous draft could not be loaded.')}
- return {versions,validate,persist,status,progress,duration,repeat:()=>$('cycleSong').ariaPressed==='true',
+ return {bars,versions,validate,persist,status,progress,duration,repeat:()=>$('cycleSong').ariaPressed==='true',
   show(name){if(name==='projects'){persist();list();versions.show()}else{sources();if(!running)paint()}},
   get running(){return running}}
 };

@@ -9,7 +9,8 @@ window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,l
  const rift=id==='rift',abyss=id==='abyss',params=window.instrumentParams[id],label=k=>k[0].toUpperCase()+k.slice(1);
  const chords=[[0,7,12,19,24],[0,7,12,15,26],[0,5,12,19,26],[0,1,7,13,22]];
  const names='C C♯ D D♯ E F F♯ G G♯ A A♯ B'.split(' ');
- const spec=window.foundry[id];
+ const spec=window.foundry[id],canOrbit=id==='exo'||abyss;
+ if(!canOrbit)$('Orbit')?.remove();
  const recipe=n=>engineRecipe(id,n);
  const initial=recipe(0);
  let legacy,converted;
@@ -22,7 +23,7 @@ window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,l
  let solo=false,graph=null,frame=0,visible=false,previous=0,gesture=null;
  const tau=Math.PI*2,clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  function pointBase(p,t){
-  if(id==="tension"||!p.orbit)return [p.x,p.y];
+  if(!canOrbit||!p.orbit)return [p.x,p.y];
   const phase=t*tau/(48-44*p.speed/100);
   const x=p.x+.32*Math.sin(phase),y=p.y+.28*Math.sin(phase*.73+1.4);
   if(rift)return [clamp(x,-1,1),clamp(y,-1,1)];
@@ -169,7 +170,7 @@ window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,l
   $('Layer').ariaPressed=String(p.on);
   $('Layer').textContent=p.on?'Layer on':'Layer off';
   indicator.classList.toggle('live',p.on);
-  if(id!=='tension')$('Orbit').ariaPressed=String(p.orbit);
+  if(canOrbit)$('Orbit').ariaPressed=String(p.orbit);
   $('Preset').selectedIndex=p.preset;
   $('Root').value=p.root;$('Chord').selectedIndex=p.chord;
   $('X').value=p.axisX;$('Y').value=p.axisY;
@@ -185,6 +186,7 @@ window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,l
  function edit(patch,done=true,play=false){
   if(done)snapshot();
   const p={...current(),preset:4,...patch};
+  if(!canOrbit)p.orbit=false;
   if(p.morph&&patch.morph===undefined&&Object.keys(patch).some(k=>axes.includes(k)||['axisX','axisY','root','chord'].includes(k)))p.morph=false;
   if((patch.orbit||patch.x!==undefined)&&!patch.path&&p.path?.enabled)p.path={...p.path,enabled:false};
   if(!p.morph&&!rift){
@@ -201,14 +203,14 @@ window.createInstrument=({id,clock,tempo,allowed,modulate,read,commit,snapshot,l
  };
  $('Listen').onclick=()=>{solo=!solo;sync()};
  $('Layer').onclick=()=>edit({on:!current().on,preset:current().preset});
- if(id!=='tension')$('Orbit').onclick=()=>edit({orbit:!current().orbit,preset:current().preset});
- $('Preset').onchange=e=>edit({...recipe(e.target.selectedIndex),on:current().on},true,true);
+ if(canOrbit)$('Orbit').onclick=()=>edit({orbit:!current().orbit,preset:current().preset},true,!current().orbit);
+ $('Preset').onchange=e=>edit({...recipe(e.target.selectedIndex),level:current().level,orbit:canOrbit&&current().orbit,on:current().on},true,true);
  $('Root').onchange=e=>edit({root:+e.target.value});
  $('Chord').onchange=e=>edit({chord:e.target.selectedIndex});
  $('Generate').onclick=()=>{
   const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),a=Math.random()*tau,r=.8*Math.sqrt(Math.random());
   const patch=Object.fromEntries(axes.map(k=>[k,rand(12,86)]));
-  edit({...patch,root:rift?current().root:rand(low,abyss||spec?44:55),chord:rand(0,3),x:r*Math.cos(a),y:r*Math.sin(a),orbit:id!=='tension',freeze:false},true,true)
+  edit({...patch,root:rift?current().root:rand(low,abyss||spec?44:55),chord:rand(0,3),x:r*Math.cos(a),y:r*Math.sin(a),orbit:canOrbit&&current().orbit,freeze:false},true,true)
  };
  function layout(){
   const w=orb.clientWidth,h=orb.clientHeight;
@@ -378,7 +380,7 @@ window.engineRecipe=(id,n)=>{
  const keys=['root','chord','x','y',...params.slice(2)];
  function recipe(n){
   const p=Object.fromEntries(keys.map((k,i)=>[k,recipes[n][i]]));
-  return {...p,[params[0]]:50*(1+p.x),[params[1]]:50*(1+p.y),axisX:params[0],axisY:params[1],preset:n,orbit:id!=='tension',on:false,freeze:false}
+  return {...p,[params[0]]:50*(1+p.x),[params[1]]:50*(1+p.y),axisX:params[0],axisY:params[1],preset:n,orbit:false,on:false,freeze:false}
  }
  return recipe(n)
 };

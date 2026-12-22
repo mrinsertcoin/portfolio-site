@@ -575,39 +575,39 @@ html.deck-open{overflow:hidden}
 
 /* Engines */
 #beat:not(.simple) .deck-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
-#beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel){padding:16px;background:#141514;border:1px solid #343532}
+#beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel,#faultlinePanel,#fracturePanel,#parasitePanel){padding:16px;background:#141514;border:1px solid #343532}
 #beat .exoHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #beat .exoHead strong{margin-right:auto;font-size:19px;letter-spacing:-.04em}
-#beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel) :is(button,select){height:39px;font-size:13px;min-width:0}
-#beat #units :is(#exoGenerate,#abyssGenerate,#riftGenerate,#reactorGenerate,#prismGenerate,#acidGenerate,#relayGenerate,#choirGenerate,#swarmGenerate,#tensionGenerate){color:#ff996d;border-color:#82442e}
-#beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel) button[aria-pressed=true]{background:var(--hot);color:#141414}
+#beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel,#faultlinePanel,#fracturePanel,#parasitePanel) :is(button,select){height:39px;font-size:13px;min-width:0}
+#beat #units :is(#exoGenerate,#abyssGenerate,#riftGenerate,#reactorGenerate,#prismGenerate,#acidGenerate,#relayGenerate,#choirGenerate,#swarmGenerate,#tensionGenerate,#faultlineGenerate,#fractureGenerate,#parasiteGenerate){color:#ff996d;border-color:#82442e}
+#beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel,#faultlinePanel,#fracturePanel,#parasitePanel) button[aria-pressed=true]{background:var(--hot);color:#141414}
 #beat .exoBody{display:grid;grid-template-columns:1.04fr 1fr;gap:24px;margin-top:16px;align-items:center}
 #beat .exoField{position:relative;min-width:0;align-self:stretch;background:#07090c;border:1px solid #303439;border-radius:10px;overflow:hidden;min-height:360px}
-#beat :is(#exoOrb,#abyssOrb,#riftOrb,#reactorOrb,#prismOrb,#acidOrb,#relayOrb,#choirOrb,#swarmOrb,#tensionOrb){position:absolute;width:100%;height:100%;inset:0;touch-action:none;cursor:crosshair;aspect-ratio:auto}
-#beat :is(#exoOrb,#abyssOrb,#riftOrb,#reactorOrb,#prismOrb,#acidOrb,#relayOrb,#choirOrb,#swarmOrb,#tensionOrb):focus-visible{outline:2px solid #ff8248;outline-offset:-3px}
+#beat :is(#exoOrb,#abyssOrb,#riftOrb,#reactorOrb,#prismOrb,#acidOrb,#relayOrb,#choirOrb,#swarmOrb,#tensionOrb,#faultlineOrb,#fractureOrb,#parasiteOrb){position:absolute;width:100%;height:100%;inset:0;touch-action:none;cursor:crosshair;aspect-ratio:auto}
+#beat :is(#exoOrb,#abyssOrb,#riftOrb,#reactorOrb,#prismOrb,#acidOrb,#relayOrb,#choirOrb,#swarmOrb,#tensionOrb,#faultlineOrb,#fractureOrb,#parasiteOrb):focus-visible{outline:2px solid #ff8248;outline-offset:-3px}
 #beat .exoTelemetry{position:absolute;inset:auto 12px 10px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;color:#c1d5dd;font:11px monospace}
-#beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel) :is(#exoOrbit,#abyssOrbit,#riftOrbit,#reactorOrbit,#prismOrbit,#acidOrbit,#relayOrbit,#choirOrbit,#swarmOrbit,#tensionOrbit){pointer-events:auto;height:32px}
-#beat .exoTune,#beat :is(#exoDials,#abyssDials,#riftDials,#reactorDials,#prismDials,#acidDials,#relayDials,#choirDials,#swarmDials,#tensionDials){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
+#beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel,#faultlinePanel,#fracturePanel,#parasitePanel) :is(#exoOrbit,#abyssOrbit,#riftOrbit,#reactorOrbit,#prismOrbit,#acidOrbit,#relayOrbit,#choirOrbit,#swarmOrbit,#tensionOrbit){pointer-events:auto;height:32px}
+#beat .exoTune,#beat :is(#exoDials,#abyssDials,#riftDials,#reactorDials,#prismDials,#acidDials,#relayDials,#choirDials,#swarmDials,#tensionDials,#faultlineDials,#fractureDials,#parasiteDials){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
 #beat .exoTune label{display:grid;grid-template-columns:1fr;gap:6px}
 #beat #units .exoTune select{width:100%;padding:0 6px}
-#beat :is(#exoDials,#abyssDials,#riftDials,#reactorDials,#prismDials,#acidDials,#relayDials,#choirDials,#swarmDials,#tensionDials) input{margin:4px 0 0}
-#beat :is(#exoDials,#abyssDials,#riftDials,#reactorDials,#prismDials,#acidDials,#relayDials,#choirDials,#swarmDials,#tensionDials){margin:18px 0}
-#beat :is(#exoHint,#abyssHint,#riftHint,#reactorHint,#prismHint,#acidHint,#relayHint,#choirHint,#swarmHint,#tensionHint){font-size:13px;line-height:1.5}
-#beat:has(:is(#exoLayer,#abyssLayer,#riftLayer,#reactorLayer,#prismLayer,#acidLayer,#relayLayer,#choirLayer,#swarmLayer,#tensionLayer)[aria-pressed=true]) [data-space=engines]:after{content:'';position:absolute;right:9%;top:19%;width:5px;height:5px;border-radius:50%;background:#ff895d}
+#beat :is(#exoDials,#abyssDials,#riftDials,#reactorDials,#prismDials,#acidDials,#relayDials,#choirDials,#swarmDials,#tensionDials,#faultlineDials,#fractureDials,#parasiteDials) input{margin:4px 0 0}
+#beat :is(#exoDials,#abyssDials,#riftDials,#reactorDials,#prismDials,#acidDials,#relayDials,#choirDials,#swarmDials,#tensionDials,#faultlineDials,#fractureDials,#parasiteDials){margin:18px 0}
+#beat :is(#exoHint,#abyssHint,#riftHint,#reactorHint,#prismHint,#acidHint,#relayHint,#choirHint,#swarmHint,#tensionHint,#faultlineHint,#fractureHint,#parasiteHint){font-size:13px;line-height:1.5}
+#beat:has(:is(#exoLayer,#abyssLayer,#riftLayer,#reactorLayer,#prismLayer,#acidLayer,#relayLayer,#choirLayer,#swarmLayer,#tensionLayer,#faultlineLayer,#fractureLayer,#parasiteLayer)[aria-pressed=true]) [data-space=engines]:after{content:'';position:absolute;right:9%;top:19%;width:5px;height:5px;border-radius:50%;background:#ff895d}
 @media(max-width:850px){
  #beat .exoBody{grid-template-columns:1fr;gap:14px}
  #beat .exoField{min-height:clamp(290px,78vw,410px)}
  #beat:not(.simple) .deck-tabs button{font-size:12px}
 }
 @media(max-width:720px){
- #beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel){padding:10px}
+ #beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel,#faultlinePanel,#fracturePanel,#parasitePanel){padding:10px}
  #beat .exoHead{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
  #beat .exoHead strong{grid-column:span 2;font-size:17px}
- #beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel) .exoHead :is(button,select){width:100%;font-size:12px;padding:0 3px}
- #beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel) :is(#exoPreset,#abyssPreset,#riftPreset,#reactorPreset,#prismPreset,#acidPreset,#relayPreset,#choirPreset,#swarmPreset,#tensionPreset){grid-area:1/2/2/4;justify-self:end;width:72%}
+ #beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel,#faultlinePanel,#fracturePanel,#parasitePanel) .exoHead :is(button,select){width:100%;font-size:12px;padding:0 3px}
+ #beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel,#faultlinePanel,#fracturePanel,#parasitePanel) :is(#exoPreset,#abyssPreset,#riftPreset,#reactorPreset,#prismPreset,#acidPreset,#relayPreset,#choirPreset,#swarmPreset,#tensionPreset,#faultlinePreset,#fracturePreset,#parasitePreset){grid-area:1/2/2/4;justify-self:end;width:72%}
  #beat .exoHead strong{grid-row:1;grid-column:1/2}
  #beat:not(.simple) .deck-tabs button{font-size:clamp(10px,2.85vw,12px);padding:0}
- #beat .exoTune,#beat :is(#exoDials,#abyssDials,#riftDials,#reactorDials,#prismDials,#acidDials,#relayDials,#choirDials,#swarmDials,#tensionDials){gap:12px}
+ #beat .exoTune,#beat :is(#exoDials,#abyssDials,#riftDials,#reactorDials,#prismDials,#acidDials,#relayDials,#choirDials,#swarmDials,#tensionDials,#faultlineDials,#fractureDials,#parasiteDials){gap:12px}
  #beat .exoTelemetry{font-size:10px}
 }
 
@@ -618,8 +618,8 @@ html.deck-open{overflow:hidden}
 #beat #units .routes{margin-bottom:13px}
 #beat #units .routes label,#beat #units .routes select{color:var(--accent)}
 #beat #units .routes select{border-color:color-mix(in srgb,var(--accent) 38%,transparent)}
-#beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel) button[aria-pressed=true]{background:var(--accent);border-color:var(--accent)}
-#beat #units :is(#exoGenerate,#abyssGenerate,#riftGenerate,#reactorGenerate,#prismGenerate,#acidGenerate,#relayGenerate,#choirGenerate,#swarmGenerate,#tensionGenerate){color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+#beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel,#faultlinePanel,#fracturePanel,#parasitePanel) button[aria-pressed=true]{background:var(--accent);border-color:var(--accent)}
+#beat #units :is(#exoGenerate,#abyssGenerate,#riftGenerate,#reactorGenerate,#prismGenerate,#acidGenerate,#relayGenerate,#choirGenerate,#swarmGenerate,#tensionGenerate,#faultlineGenerate,#fractureGenerate,#parasiteGenerate){color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 #beat #units .exoTelemetry span{color:var(--accent);font:11px monospace}
 #beat #units .sampleTools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
 #beat #units #riftPanel .sampleTools button{font-size:12px;padding:0 2px}
@@ -637,7 +637,7 @@ html.deck-open{overflow:hidden}
 #beat .perfTabs,#beat .perfRow,#beat .perfOpts,#beat .cornerGrid{display:flex;align-items:center;gap:8px}
 #beat .perfTabs{background:#0b0c0d;padding:4px;border-radius:10px;margin-bottom:16px}
 #beat #units .perfRack .perfTabs button{flex:1;background:none;color:#b9babd;border:none;height:34px;font-size:13px;padding:0}
-#beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel) .perfRack .perfTabs button[aria-pressed=true]{color:var(--accent);background:#292b2e}
+#beat #units :is(#exoPanel,#abyssPanel,#riftPanel,#reactorPanel,#prismPanel,#acidPanel,#relayPanel,#choirPanel,#swarmPanel,#tensionPanel,#faultlinePanel,#fracturePanel,#parasitePanel) .perfRack .perfTabs button[aria-pressed=true]{color:var(--accent);background:#292b2e}
 #beat .hasSignal::after{content:'';display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin-left:5px;vertical-align:middle}
 #beat .perfRow{margin:12px 0;flex-wrap:wrap}
 #beat .perfRow strong{margin-right:auto;letter-spacing:-.03em;font-size:17px}
@@ -828,3 +828,12 @@ html.deck-open{overflow:hidden}
 
 #beat #units .pro header small{font:11px monospace;text-transform:uppercase;letter-spacing:.07em;color:#89cdb7}
 #beat #units .pro header{gap:8px;flex-wrap:wrap}
+#beat #units .spaceMap{position:relative;touch-action:none;isolation:isolate;border-radius:12px;border:1px solid #324840;margin:14px 0;overflow:hidden;background:radial-gradient(ellipse,#244039,#0c1312 78%);height:clamp(265px,33vw,445px)}
+#beat #units .spaceMap canvas{background:none;height:100%;margin:0;pointer-events:none}
+#beat #units .spaceMap button{position:absolute;padding:0;transform:translate(-50%,-50%);border:1px solid var(--pin);border-radius:50%;width:35px;height:35px;color:var(--pin);background:#101715;font:600 14px monospace;touch-action:none;cursor:grab}
+#beat #units .spaceMap button[aria-pressed=true]{background:var(--pin);box-shadow:0 0 0 5px #ffffff18,0 0 24px #ffffff25;z-index:2;color:#14231d}
+#beat #units .spaceMap small{position:absolute;left:50%;transform:translateX(-50%);font:10px monospace;letter-spacing:.15em;color:#95b9ac;pointer-events:none}
+#beat .spaceMap .north{top:7px}
+#beat .spaceMap .south{bottom:7px}
+#beat #units .exoTelemetry button{pointer-events:auto;position:relative;z-index:2;min-height:36px}
+#beat #units [data-tool=faultline]{color:#ffb394}

@@ -116,7 +116,7 @@ window.connectStudio=api=>{
   else if(el.closest('#brush'))id='edit';
   else for(const [key,panel] of parts)if(panel?.contains(el)){id=key;break}
   if(!parts.has(id))return;
-  r.module=['fracture','parasite','timeline','vault','forge','stems'].includes(id)?null:({poly:'edit',stage:'perform',rackFX:'mix'})[id]||id;r.until=Date.now()+18000;
+  r.module=id;r.until=Date.now()+18000;
   schedule(r,60)
  }
  for(const event of ['pointerdown','click','input','keydown','change'])deck.addEventListener(event,touch);

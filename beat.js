@@ -326,7 +326,7 @@ const spaces={
   tools:{perform:'XY pad',scene:'Scenes',auto:'Automation',stage:'Stage'}},
  song:{label:'Song',icon:'M2 3h7v5H2zM11 3h11v5H11zM2 12h13v5H2zM17 12h5v5h-5z',tools:{arrange:'Arrange',projects:'Projects',timeline:'Timeline',vault:'Vault'}},
  mix:{label:'Mix',icon:'M5 2v16M12 2v16M19 2v16M2 6h6M9 14h6M16 8h6',
-  tools:{mix:'Tracks',layers:'Layers',master:'Master',rackFX:'FX rack',stems:'Stems'}}
+  tools:{mix:'Tracks',layers:'Layers',master:'Master',rackFX:'FX rack',spatial:'Spatial',stems:'Stems'}}
 };
 const nav=deck.querySelector('.deck-tabs'),toolbar=deck.querySelector('.unitButtons');
 const modulesUI=new Map();
@@ -819,7 +819,7 @@ function mix(){
  channels.forEach((c,r)=>{
   const t=s.tracks[r];
   smooth(c.level.gain,audible(r)?t.level/100:0);
-  smooth(c.bass.gain,t.bass||0);smooth(c.air.gain,t.air||0);smooth(c.pan.pan,t.pan/100);smooth(c.send.gain,t.send/100)
+  smooth(c.bass.gain,t.bass||0);smooth(c.air.gain,t.air||0);smooth(c.pan.pan,t.spatial?.on?0:t.pan/100);smooth(c.send.gain,t.send/100)
  })
 }
 // Warm the chosen bank between frames instead of synthesizing on every hit.
@@ -1258,6 +1258,7 @@ function tick(){
   }
   motionStep(col,next);recordStep(col,next,dt);
   const position=songRun?(songRun.parts.slice(0,songIndex).reduce((n,x)=>n+x.bars,0)+songBar+col/16)/songRun.parts.reduce((n,x)=>n+x.bars,0):step/32;
+  graph.move(s,barIndex+col/16);
   pro.automate(s,(songRun&&deck.dataset.mode!=='projects'?songRun.original:s).lines,position,next,audio,channels,filter,wet);
   if(col===0)evolveBar();
   buildStep(next,dt);
@@ -1348,7 +1349,7 @@ function applyShared(p){
 window.proRunning=()=>!!timer;
 window.refreshRacks=()=>{if(audio)graph.mix(s)};
 pro=makePro({
- get:()=>s,save,snapshot,sync,init:()=>{init();wake(3);return audio},button,mix,preview:()=>filter,
+ beat:()=>clock(),get:()=>s,save,snapshot,sync,init:()=>{init();wake(3);return audio},button,mix,preview:()=>filter,
  take:()=>latestURL,bars:()=>arranger.bars(),audible,running:()=>!!timer,recording:()=>!!session,
  play:()=>$('play').click(),start:startLoop,context:()=>audio,
  sources:()=>[...channels.map(c=>c.pan),graph.engines,graph.aux],wav,

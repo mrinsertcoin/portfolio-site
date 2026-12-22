@@ -79,7 +79,7 @@ window.enginePerformance=({id,current,recipe,commit,snapshot,sync,clock,getTime,
   }
   const m=p.path;
   if(m?.enabled&&m.data)return playPoint(m,clock(t));
-  if(id!=="tension"&&p.morph&&p.orbit)return [.96*Math.sin(t*.51),.96*Math.sin(t*.34+1.4)];
+  if((id==="exo"||id==="abyss")&&p.morph&&p.orbit)return [.96*Math.sin(t*.51),.96*Math.sin(t*.34+1.4)];
   return pointBase(p,t)
  }
  const defaults=letters.split('').map((_,i)=>{
@@ -163,7 +163,7 @@ window.enginePerformance=({id,current,recipe,commit,snapshot,sync,clock,getTime,
   const p=current(),[x,y]=position(p,getTime());
   edit({morph:true,x,y,orbit:!(p.morph&&p.orbit),path:{...path(),enabled:false}},true,true)
  });
- if(id==='tension')auto.remove();
+ if(id!=='exo'&&id!=='abyss')auto.remove();
  const corners=el('div',dna,'','cornerGrid');
  const cards=defaults.map((d,i)=>{
   const card=el('div',corners,'','cornerCard');

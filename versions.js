@@ -166,7 +166,7 @@ window.createVersions=({project,serialize,validate,open,persist,busy,halt,hear})
   }else if(part===7)song.parts=source.parts;
   else if(part===8){b.lines=a.lines;b.motion=a.motion}
   else{
-   b.tracks.forEach((t,i)=>{for(const k of ['level','pan','send','bass','air','fx','mute','solo'])t[k]=a.tracks[i][k]});
+   b.tracks.forEach((t,i)=>{for(const k of ['level','pan','send','bass','air','fx','mute','solo','spatial'])t[k]=a.tracks[i][k]});
    for(const k of ['master','tone','echo'])b[k]=a[k]
   }
   validate(song);

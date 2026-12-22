@@ -2,6 +2,8 @@
 'use strict';
 const $=id=>document.getElementById(id),deck=$('beat'),toggle=$('guideToggle'),card=$('guideCard');
 const topics={
+ faultline:'Shape a centered sub with pressure, sliding partials with shear, and rhythmic cracks with fissure. Duck makes room for the beat.',
+ spatial:'Drag a channel around the listener. Elevation changes height. Orbit motion follows the tempo. Use headphones for binaural positioning.',
  fracture:'Strike concrete, steel, glass or rail. Impact controls force, Shards scatters debris, and Density adds more strikes.',
  parasite:'Turn Layer on and press Play to feed a selected channel through a resonant distortion and delay. Listen alone uses a test pulse.',
  rackFX:'Select a channel and chain up to three effects. Depth sets the character, Mix blends dry and processed audio, and the arrows reorder inserts.',
@@ -25,13 +27,13 @@ const topics={
  riftFreeze:'Hold the current scan position while the grain cloud keeps moving. Turn off to scan again.',
  exo:'Layer a continuously evolving five-voice synth over a loop.',
  exoOrb:'Tap or drag to play. Assign X and Y below the display. Arrow keys move the point, Home centers it. Dragging pauses Orbit and any playing path. In Morph mode the four corners blend stored sounds.',
- exoGenerate:'Create and audition a random patch. Keeps Level steady and turns Orbit on. During playback this enables Layer. Undo brings the previous patch back.',
+ exoGenerate:'Create and audition a random patch. Keeps Level steady. During playback this enables Layer. Undo brings the previous patch back.',
  exoListen:'Audition the texture alone until you stop or leave Engines. During playback use Layer instead.',
  exoLayer:'Include this texture in playback, scenes and recordings. While stopped, Listen works independently.',
  exoOrbit:'Move the sound automatically around your chosen point. Drag to take control again.',
  exoRoot:'Tune the lowest voice. Try the same note as your bass or a fifth above it.',
  exoChord:'Set the intervals between five voices. Open fifths sound spacious, Dissonant adds tension.',
- exoPreset:'Play one of four starting sounds. Custom indicates a generated or edited patch.',
+ exoPreset:'Play one of four starting sounds at the current level. Custom indicates a generated or edited patch.',
  exoDrift:'Detune individual voices slowly for a shifting chorus.',
  exoAir:'Blend filtered wind noise into the tonal voices.',
  exoSpeed:'Adjust how quickly the point orbits and the voices drift and pan.',
@@ -250,7 +252,7 @@ function describe(el){
  if(Object.hasOwn(tools30,key))return tools30[key].tip;
  if(key==='layers')return 'Blend the ten instruments, switch layers on, or solo an engine.';
  if(key==='master')return 'Polish the whole mix with three bands of EQ and adjustable compression.';
- const part=key.match(/^(exo|abyss|rift|reactor|prism|acid|relay|choir|swarm|tension|fracture|parasite)(.+)$/);
+ const part=key.match(/^(exo|abyss|rift|reactor|prism|acid|relay|choir|swarm|tension|fracture|parasite|faultline)(.+)$/);
  if(part){
   const suffix=part[2];
   if(['X','Y'].includes(suffix))return 'Assign a parameter to the '+suffix+' axis. Choosing the other axis’s parameter swaps them. The previous parameter returns as a slider.';

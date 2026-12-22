@@ -2,6 +2,10 @@
 // The first two parameters are the default pad assignments. All timbres also
 // support gesture recording, custom corners and the shared modulation matrix.
 window.foundry={
+ faultline:{name:'Faultline',color:'#f29777',mode:'Geology',types:['Basalt','Granite','Obsidian','Mantle'],presets:['Subduction','Slip plane','Aftershock','Deep mantle'],
+ keys:['pressure','shear','drift','fissure','speed','width','space','weight','duck','level'],
+ hint:'Right increases sub pressure. Up tears open the upper harmonics. Duck clears room on each beat.',
+ rows:[[31,0,.4,.06,25,31,34,52,10,75,73,53],[34,1,.16,.71,57,79,54,76,15,51,55,50],[38,2,.52,.56,36,88,78,79,20,45,82,48],[29,3,.74,-.16,62,18,16,43,22,92,42,50]]},
  tension:window.tensionSpec,
  fracture:{name:'Fracture',color:'#ff805b',mode:'Material',types:['Concrete','Sheet steel','Crushed glass','Rail'],presets:['Slab','Press shop','Brittle','Freight'],
  keys:['impact','shards','decay','density','rust','width','space','mass','echo','level'],
@@ -99,7 +103,34 @@ window.newVoice=(id,ac,out,mapped,dispose,clock,tempo)=>{
  let control=()=>{},strike=()=>{},feedback=null;
  let cable;
  let detach=()=>{};
- if(id==='fracture'){
+ if(id==='faultline'){
+  // Keep the fundamental centered. Only the higher partials move laterally.
+  const centre=gain(bus,0),sub=osc(centre,42),shelf=eq(bus,'lowpass',580,.62);
+  const modes=[[2,3,4,6,9],[2,3.015,5.08,7,10.4],[2,3.5,4.1,8.25,12.5],[1.99,2.01,3,4,5]];
+  const partials=modes[0].map((_,i)=>{
+   const pos=pan(shelf,0),amp=gain(pos,0),tone=osc(amp,100,i===0?'triangle':'sine');
+   return {pos,amp,tone}
+  });
+  control=(p,t)=>{
+   const phase=t*(.16+p.speed*.024),load=p.pressure*.01,stress=p.shear*.01;
+   const beat=clock(t)*4,env=1-p.duck*.009*Math.exp(-7*(beat%1));
+   const f=Math.max(32,hz(p)*(.99+.012*Math.sin(phase*.61)*p.drift/100));
+   set(sub.frequency,f);set(centre.gain,env*(.045+.31*load)*(.48+p.weight*.0052),.019);
+   set(shelf.frequency,150+stress*1100+440*load);
+   partials.forEach(({pos,amp,tone},j)=>{
+    const u=Math.sin(phase*(1+j*.21)+j*2.39);
+    set(tone.frequency,f*modes[p.chord][j]*(1+.023*stress*u));
+    set(amp.gain,env*(.03+.12*load)*(.68+.32*u)*(j?stress:1)/(1+j*.4),.024);
+    set(pos.pan,p.width*.009*Math.sin(phase*.6+j*2.8))
+   })
+  };
+  strike=(p,t,k,dt)=>{
+   if(!p.fissure||rand(k+14)>p.fissure*.006)return;
+   const g=env(pan(bus,(rand(k+9)-.5)*p.width*.017),t,.08*p.fissure*.01,.12+dt,.002);
+   const o=osc(g,hz(p)*5,'triangle',t,.16+dt);
+   o.frequency.exponentialRampToValueAtTime(hz(p)*1.5,t+.09)
+  }
+ }else if(id==='fracture'){
   const dust=ac.createBuffer(1,Math.floor(ac.sampleRate*.09),ac.sampleRate);
   const a=dust.getChannelData(0);for(let j=0;j<a.length;j++)a[j]=2*rand(j+1)-1;
   strike=(p,at,k,dt)=>{
@@ -286,7 +317,18 @@ window.paintVoice=(id,c,r,q,t,fft,hit,phase,cable)=>{
  const ring=(radius,alpha=1)=>{c.globalAlpha=alpha;c.beginPath();c.arc(0,0,radius,0,tau);c.stroke()};
  const light=c.createRadialGradient(0,0,0,0,0,1.1);light.addColorStop(0,color+'55');light.addColorStop(.52,color+'16');light.addColorStop(1,color+'00');
  c.fillStyle=light;c.fillRect(-1.1,-1.1,2.2,2.2);c.fillStyle=color;
- if(id==='fracture'){
+ if(id==='faultline'){
+  for(let j=0;j<52;j++){
+   const depth=j/51,a=(depth-.5)*1.67;
+   c.globalAlpha=.22+.68*depth;
+   path(110,x=>{
+    const v=(x-.5)*1.84*Math.sqrt(1-a*a);
+    const split=v-.08*Math.sin(7*a+t*.34),lift=Math.tanh(split*28)*q.shear*.0015;
+    const wave=Math.sin(22*v+3*a-t*1.5)*.021+Math.sin(7*v-t)*.05;
+    return [v,a+lift+wave+Math.exp(-5*Math.abs(split))*(.04+energy*.14)*Math.sin(30*v-t*4+j*.27)]
+   })
+  }
+ }else if(id==='fracture'){
   for(let i=0;i<54;i++){
    const a=i*2.39996,u=.1+.78*Math.sqrt(i/54),d=u+hit*.17+q.shards*.0008;
    c.save();c.translate(cos(a)*d,sin(a)*d);c.rotate(a+t*.28+hit*i*.026);

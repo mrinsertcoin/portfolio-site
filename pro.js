@@ -2,7 +2,7 @@
 (()=>{
 const $=id=>document.getElementById(id);
 window.proTaps=new WeakMap();
-const panels={poly:'Polyrhythm',forge:'Sample Forge',rackFX:'FX rack',timeline:'Timeline',stems:'Stems',stage:'Performance',vault:'Community vault'};
+const panels={spatial:'Spatial mixer',poly:'Polyrhythm',forge:'Sample Forge',rackFX:'FX rack',timeline:'Timeline',stems:'Stems',stage:'Performance',vault:'Community vault'};
 for(const [id,title] of Object.entries(panels)){
  const panel=document.createElement('div');panel.id=id+'Panel';panel.className='module pro';panel.hidden=true;
  panel.innerHTML='<header><b>'+title+'</b><small></small></header><div class="proBody"></div><p role="status"></p>';
@@ -85,13 +85,37 @@ function rack(ac,source,dest){
   slots.forEach((set,i)=>set?.(list[i]))
  }
 }
+const horizontal=(p,beat)=>clamp(p.x+Math.sin(beat*2*Math.PI/p.bars)*p.sweep,-100,100);
+function place(ac,input,pan){
+ const direct=ac.createGain();input.connect(direct).connect(pan);
+ let pos,wet,enabled=false;
+ return (p,beat)=>{
+  if(p?.on&&!pos){
+   pos=ac.createPanner();pos.panningModel='HRTF';pos.distanceModel='inverse';pos.refDistance=.85;pos.rolloffFactor=.48;
+   wet=ac.createGain();wet.gain.value=0;input.connect(pos).connect(wet).connect(pan)
+  }
+  if(!pos)return;
+  const now=ac.currentTime;
+  if(enabled!==!!p?.on){
+   enabled=!!p?.on;direct.gain.setTargetAtTime(enabled?0:1,now,.012);wet.gain.setTargetAtTime(enabled?1:0,now,.012)
+  }
+  if(enabled){
+   pos.positionX.setTargetAtTime(horizontal(p,beat)*.021,now,.041);
+   pos.positionY.setTargetAtTime(p.height*.018,now,.041);
+   pos.positionZ.setTargetAtTime(p.z*.021,now,.041)
+  }
+ }
+}
 window.proAudio=(ac,filter)=>{
  const aux=ac.createGain(),engines=ac.createGain();aux.connect(filter);engines.connect(filter);
- const strips=[];let ready=false;
+ const strips=[],positions=[];let ready=false,beat=0;
  const taps=[];proTaps.set(ac,taps);
  const graph={aux,engines,strip(air,pan){
-  const input=ac.createGain();air.connect(input);strips.push(rack(ac,input,pan));taps.push(pan)
+  const input=ac.createGain();air.connect(input);const post=ac.createGain();strips.push(rack(ac,input,post));positions.push(place(ac,post,pan));taps.push(pan)
+ },move(s,at){
+  beat=at;positions.forEach((fn,i)=>fn(s.tracks[i].spatial,beat))
  },mix(s){
+  graph.move(s,beat);
   strips.forEach((apply,i)=>apply(s.tracks[i].fx?.map(f=>!ready&&[5,6].includes(f.type)?{...f,type:0}:f)))
  }};
  ac.audioWorklet?.addModule('texture.js?v=36').then(()=>{ready=true;if(ac.state!=='closed')window.refreshRacks?.()}).catch(()=>{$('rackFXPanel').querySelector('p').textContent='Texture worklet unavailable. Grain and hold bypassed.'});
@@ -104,6 +128,7 @@ window.proSample=(ac,raw,t,speed,volume,dest)=>{
 window.proValidate=(p,ok)=>{
  const range=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
  for(const t of p.tracks){
+  const pos=t.spatial;if(pos)ok(typeof pos.on==='boolean'&&[pos.x,pos.z,pos.height].every(v=>range(v,-100,100))&&range(pos.sweep,0,100)&&[1,2,4,8,16].includes(pos.bars));
   const x=t.poly;if(x)ok(range(x.length,1,16)&&range(x.hits,0,16)&&range(x.rotate,0,15)&&range(x.chance,0,100));
   if(t.fx)ok(Array.isArray(t.fx)&&t.fx.length===3&&t.fx.every(f=>range(f.type,0,8)&&range(f.depth,0,100)&&range(f.mix,0,100)));
   if(t.forge!==undefined)ok(typeof t.forge==='string'&&t.forge.length>0&&t.forge.length<=176400&&atob(t.forge).length%2===0)
@@ -113,7 +138,7 @@ window.proValidate=(p,ok)=>{
 const targets=['Filter','Delay',...laneNames.map(n=>n+' level'),...Object.keys(instrumentParams).flatMap(k=>[k+' X',k+' Y',k+' level'])];
 window.makePro=api=>{
  const {get,save,snapshot,sync,init,button}=api;
- const descriptions={poly:'Pattern / Lane timing',forge:'Sound / Resample',rackFX:'Mix / Inserts',timeline:'Song / Curves',stems:'Mix / Export',stage:'Perform / Live',vault:'Song / Remixes'};
+ const descriptions={spatial:'Mix / Binaural',poly:'Pattern / Lane timing',forge:'Sound / Resample',rackFX:'Mix / Inserts',timeline:'Song / Curves',stems:'Mix / Export',stage:'Perform / Live',vault:'Song / Remixes'};
  for(const id in descriptions)$(id+'Panel').querySelector('small').textContent=descriptions[id];
  const body=id=>$(id+'Panel').querySelector('.proBody'),say=(id,v)=>$(id+'Panel').querySelector('p').textContent=v;
  function add(parent,tag,txt='',cls=''){
@@ -157,6 +182,66 @@ window.makePro=api=>{
   button(head,'Write rhythm',()=>edit(()=>{update();for(const bar of get().notes)bar[lane]=Array.from(ring.children,x=>x.className==='lit'?2:0)}));
   button(head,'Reset cycle',()=>edit(()=>delete track().poly));
   say('poly','Length and chance affect playback immediately. Write rhythm replaces this lane in A and B. Pulses above length fill every step.')
+ };
+ const palette=['#ff916a','#e5c27b','#d8a6fb','#7fc6ff','#96efd2','#fa96b7'];
+ const placement=t=>t.spatial||{on:false,x:t.pan,z:-40,height:0,sweep:0,bars:4};
+ renderers.spatial=p=>{
+  const h=row(p);laneMenu(h);
+  const update=change=>{track().spatial={...placement(track()),...change};api.mix()};
+  const power=button(h,'',()=>edit(()=>update({on:!placement(track()).on})));
+  button(h,'Wide room',()=>edit(()=>get().tracks.forEach((t,i)=>{
+   t.spatial={on:i!==0&&i!==5,x:[0,-52,25,72,-70,0][i],z:[-40,-60,-82,35,22,-70][i],height:[0,12,8,52,30,0][i],sweep:0,bars:4}
+  })));
+  button(h,'Stereo reset',()=>edit(()=>get().tracks.forEach(t=>delete t.spatial)));
+  const map=add(p,'div','','spaceMap');
+  const c=add(map,'canvas');c.width=1200;c.height=560;
+  const ctx=c.getContext('2d');
+  ctx.translate(600,280);ctx.strokeStyle='#364842';ctx.lineWidth=1.5;
+  for(let i=1;i<=5;i++){ctx.beginPath();ctx.ellipse(0,0,i*103,i*44,0,0,2*Math.PI);ctx.stroke()}
+  for(let i=0;i<16;i++){
+   const a=i*Math.PI/8;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(515*Math.cos(a),220*Math.sin(a));ctx.stroke()
+  }
+  ctx.fillStyle='#b9e8d9';ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(13,10);ctx.lineTo(0,5);ctx.lineTo(-13,10);ctx.fill();
+  add(map,'small','FRONT','north');add(map,'small','REAR','south');
+  const dots=laneNames.map((name,i)=>{
+   const dot=button(map,['K','D','B','H','P','S'][i],()=>{if(i!==lane){lane=i;render()}});
+   dot.setAttribute('aria-label','Position '+name);dot.title=name;dot.style.setProperty('--pin',palette[i]);
+   dot.onpointerdown=e=>{e.stopPropagation();lane=i;begin(e,dot)};
+   dot.onpointermove=e=>move(e,dot);dot.onlostpointercapture=finish;
+   return dot
+  });
+  let drag=false;
+  function begin(e,el){
+   if(e.button!==0)return;
+   drag=true;snapshot();el.setPointerCapture(e.pointerId);
+   if(el===map)move(e,el)
+  }
+  function move(e,el){
+   if(!drag||!el.hasPointerCapture(e.pointerId))return;
+   const box=map.getBoundingClientRect();
+   const coord=v=>Math.round(clamp((v-.5)*250,-100,100));
+   update({on:true,x:coord((e.clientX-box.left)/box.width),z:coord((e.clientY-box.top)/box.height)});
+   refresh()
+  }
+  function finish(){if(!drag)return;drag=false;save();render()}
+  map.onpointerdown=e=>begin(e,map);map.onpointermove=e=>move(e,map);
+  map.onlostpointercapture=finish;
+  const knobs=row(p),fields=[];
+  for(const [key,name] of [['x','Left / right'],['z','Front / rear'],['height','Elevation'],['sweep','Sweep']]){
+   const display=slider(knobs,name,key==='sweep'?0:-100,100,placement(track())[key],v=>{update({on:true,[key]:v});refresh()});
+   fields.push(()=>display(placement(track())[key]))
+  }
+  const pace=select(h,'Sweep period',[1,2,4,8,16].map(n=>n+' bar'+(n===1?'':'s')),i=>edit(()=>update({bars:2**i})));
+  refresh=()=>{
+   const state=placement(track());power.textContent=state.on?'3D on':'3D off';power.ariaPressed=String(state.on);
+   pace.selectedIndex=Math.log2(state.bars);fields.forEach(f=>f());
+   dots.forEach((dot,i)=>{
+    const a=placement(get().tracks[i]),x=a.on?horizontal(a,api.beat()):a.x;
+    dot.style.left=(50+x*.4)+'%';dot.style.top=(50+a.z*.4)+'%';
+    dot.style.opacity=a.on||i===lane?'1':'.55';dot.ariaPressed=String(i===lane)
+   })
+  };
+  refresh();say('spatial','Headphones recommended. Drag initials to place each sound. Sweep moves it sideways in time. 3D overrides track pan until switched off. Wide room keeps kick and bass in stereo mode.')
  };
  renderers.rackFX=p=>{
   const h=row(p);laneMenu(h);button(h,'Clear rack',()=>edit(()=>delete track().fx));
@@ -457,14 +542,19 @@ window.makePro=api=>{
   });
   const list=add(p,'div','','stageGrid');
   for(const entry of feed)button(list,entry.name,()=>fork(entry.code,entry.name));
-  for(let i=0;i<3;i++)button(list,['Slab pressure','Leech circuit','Split cycle'][i],()=>{
+  for(let i=0;i<4;i++)button(list,['Slab pressure','Leech circuit','Split cycle','Plate drift'][i],()=>{
    if(window.inShard||api.running())return notice('Stop playback first.');
-   const patch=api.factory(10+i),id=i===1?'parasite':'fracture';
-   patch[id]={...engineRecipe(id,i),on:true};patch.tracks[3].poly={length:[13,11,7][i],hits:4,rotate:0,chance:91};
+   const patch=api.factory(10+i),id=i===3?'faultline':i===1?'parasite':'fracture';
+   patch[id]={...engineRecipe(id,i),on:true};
+   if(i===3){
+    patch.tempo=145;patch.rumble.amount=12;
+    patch.tracks[3].spatial={on:true,x:18,z:-58,height:42,sweep:63,bars:4};
+    patch.tracks[4].spatial={on:true,x:-64,z:37,height:10,sweep:18,bars:2}
+   }patch.tracks[3].poly={length:[13,11,7,15][i],hits:4,rotate:0,chance:91};
    api.fork(patch,'Vault cut '+(i+1));notice('Studio cut loaded. Press Play to listen.')
   });
   notice('Fork a studio cut or discover published loops. Sharing links needs no account. Projects and imported audio stay private.')
  };
- return {show(name){mode=name;learning='';render()},refresh(){if(mode==='stage')refresh()},automate,modulate,stop(){lineMap={};stemContext?.reject(Error())},remote(){if(['rackFX','poly','timeline'].includes(mode))render()}}
+ return {show(name){mode=name;learning='';render()},refresh(){if(mode==='stage'||mode==='spatial')refresh()},automate,modulate,stop(){lineMap={};stemContext?.reject(Error())},remote(){if(['rackFX','poly','timeline','spatial'].includes(mode))render()}}
 }
 })();
